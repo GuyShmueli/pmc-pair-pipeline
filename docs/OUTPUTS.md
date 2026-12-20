@@ -1,5 +1,7 @@
 # Inputs and outputs
 
+These files are construction intermediates. [Post-annotation curation](CURATION.md) describes how we selected the final population for version 2.0.0. See [the deposit guide](DEPOSIT.md) for the public four-field pair schema, archived captions, source credits and citation references.
+
 ## Inputs
 
 | Input | Config key | Format |
@@ -7,7 +9,7 @@
 | Regenerated PMC-Patients collection | `paths.pmc_patients` | CSV, JSON list or JSONL; fields `patient_uid` (e.g. `9899453-1`) and `similar_patients` (dict `{patient_uid: score}`, a Python/JSON literal in CSV files). Other columns are ignored. |
 | PMC Open Access articles | `paths.pmc_source` | PMC Cloud Service URL (`https://pmc-oa-opendata.s3.amazonaws.com`) or a local folder with the same layout (`PMC<id>.<version>/PMC<id>.<version>.xml`, `.json`, figure files) |
 | Label taxonomy (vocabulary and mapping rules) | `paths.label_rules` (default: `label_taxonomy.json` of this repository) | JSON, see `LABEL_RULES.md` |
-| Split file | `paths.existing_split` (default: `image_splits.json` of this repository, the benchmark split; `null` draws a split) | JSON `{image_id: "train" / "val" / "test"}`; must have `split.expected_sha256`, fit the pairs and equal the regenerated split |
+| Split file | `paths.existing_split` (default: `image_splits.json` of this repository, the benchmark split; `null` draws a split) | JSON mapping each image ID to `train`, `val` or `test`. The frozen benchmark must match its SHA-256 and cover all paired images. Only custom splits use seeded regeneration. |
 | OpenAI API key (only for model calls) | environment variable `OPENAI_API_KEY` | never stored in files |
 
 ## Work directory (`paths.work_dir`)
@@ -45,7 +47,7 @@ Identifiers: case `9899453-1`; image `9899453_1_1` (article, case index, figure 
 index = position of the `<fig>` element in the article XML); case pair
 `4023003-1__9899453-1` (sorted case ids); model request `<stage>:<case_pair_id>`.
 
-## Release (`paths.release_dir`)
+## Construction export (`paths.release_dir`)
 
 File names are set in the configuration (`release.file_names`).
 

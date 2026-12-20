@@ -1,6 +1,7 @@
 """Article-disjoint train / validation / test split of the PMC-PaIR image graph.
 
-Images are nodes and positive image pairs are edges. The split is drawn in three steps:
+Images are nodes and positive image pairs are edges. PMC-PaIR 2.0.0 retains the
+historical assignments of surviving images. For a custom split, use these steps:
 
 1. Connected components of the image graph are found.
 2. Components that contain images from the same source article are merged, transitively,
@@ -16,8 +17,8 @@ Every image therefore receives one partition, and no positive pair and no source
 spans two partitions. Pairs and article links only decide which images stay together; they
 add no pairs and change no annotation.
 
-This module uses only the Python standard library, so the split can be regenerated and
-checked without the rest of the pipeline (``scripts/generate_splits.py``).
+The standalone script scripts/generate_splits.py uses only the standard library.
+It checks the published assignments by default. Use --expected none for a custom draw.
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ from pathlib import Path
 PARTITIONS = ("train", "val", "test")
 DEFAULT_SEED = 42
 DEFAULT_FRACTIONS = {"train": 0.8, "val": 0.1, "test": 0.1}
+PAIR_DIGEST = "0e2a8a76d9a5ff244b708c9f214f51f3a3b8ef1e0ec9e730151dac13219edc19"
 
 # <PMC article number>_<case index>_<figure index>, ASCII digits, article number without leading zero
 IMAGE_ID = re.compile(r"([1-9][0-9]*)_[0-9]+_[0-9]+")
@@ -48,6 +50,11 @@ class SplitError(ValueError):
 
 
 # ---------------------------------------------------------------- identifiers and pairs
+
+def digest(items):
+    """SHA-256 of UTF-8 lines in input order, with no trailing newline."""
+    return hashlib.sha256("\n".join(items).encode("utf-8")).hexdigest()
+
 
 def source_article(image_id):
     """PMC identifier of the article an image comes from: ``9899453_1_1`` -> ``PMC9899453``."""

@@ -8,8 +8,8 @@ Only errors that would make the dataset wrong or misaligned are checked:
     vocabulary; "other" never mixed with other categories; identical to the labels
     recomputed from the released pairs, their captions and the label taxonomy,
   * split: covers exactly the paired images, valid partition names, no source article
-    and no pair across partitions; with split settings, identical to the split
-    regenerated from the released pairs (article_disjoint_split.py),
+    and no pair across partitions. When configured, check the retained benchmark
+    fingerprint or reproduce a custom draw from the pairs,
   * citation records: one record per case pair, and every image pair has the
     citation record of its two articles,
   * image files (ZIP archives): exactly one per paired image,
@@ -36,10 +36,10 @@ def check_release(release_dir, names=None, expect_images=False, split_settings=N
     """Check the release files; with expect_images, image files must be present for every image.
 
     names: {"image_pairs": file name, ...} as in release.file_names (default: built-in names).
-    split_settings: {"seed": ..., "fractions": ...} (the split section of the configuration);
-    when given, the split must equal the split regenerated from the released pairs.
+    Supply the split settings with retained_file=True when an existing split was
+    selected. The benchmark uses its fingerprint. Custom splits use seed and fractions.
     """
-    from .config import DEFAULT_CONFIG
+    from .config import DEFAULT_CONFIG, PUBLISHED_SPLIT_SHA256
     from .labels import FIELDS, caption_categories, combine_image_labels, load_label_rules, pair_categories
 
     release_dir = Path(release_dir)
@@ -121,7 +121,17 @@ def check_release(release_dir, names=None, expect_images=False, split_settings=N
         split = {}
     for message in split_problems(split, image_ids, seen_pairs):
         problem(message)
-    if split_settings is not None:
+    existing = split_settings is not None and split_settings.get("retained_file", False)
+    split_path = release_dir / names["split"]
+    actual_hash = sha256_file(split_path) if existing and split_path.is_file() else None
+    expected_hash = split_settings.get("expected_sha256") if existing else None
+    pinned = existing and (expected_hash or actual_hash) == PUBLISHED_SPLIT_SHA256
+    regenerate = (not pinned and split_settings is not None
+                  and split_settings.get("verify_regeneration", True))
+    if pinned:
+        if actual_hash != PUBLISHED_SPLIT_SHA256:
+            problem("split: retained split fingerprint mismatch")
+    elif regenerate:
         try:
             _, groups = article_groups(image_ids, seen_pairs)
             regenerated = assign_groups(groups, split_settings["seed"], split_settings["fractions"])
@@ -178,9 +188,9 @@ def check_release(release_dir, names=None, expect_images=False, split_settings=N
         "passed": not problems,
         "problems": problems[:200],
         "problem_count": len(problems),
-        "split_regeneration_checked": split_settings is not None,
-        "warnings": ([] if split_settings is not None else
-                     ["split not compared with the split regenerated from the pairs (split.verify_regeneration is false)"])
+        "split_regeneration_checked": regenerate,
+        "retained_split_checked": bool(pinned),
+        "warnings": ([] if pinned or regenerate else ["split checked for disjointness and coverage only"])
                     + [f"partition {name} has no images" for name in empty_partitions(split)],
         "counts": {"image_pairs": len(pairs), "images": len(image_ids), "labelled_images": len(labels),
                    "citation_records": len(citations), "image_files": len(archived),

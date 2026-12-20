@@ -1,16 +1,15 @@
 """Step 12 (split): article-disjoint train / val / test partitions.
 
-The procedure is in article_disjoint_split.py. Connected components of the image graph
-that share a source article are merged into groups. The groups are sorted by their
-smallest image identifier (string order), shuffled with split.seed (42) and assigned
-whole, 80/10/10 by group count (split.fractions; rounded down, test takes the rest).
+The benchmark retains the source assignments. For custom draws, article_disjoint_split.py
+merges components that share a source article, orders groups by smallest image ID,
+shuffles with split.seed and assigns whole groups using split.fractions.
 
 paths.existing_split names a split file to use instead of a newly drawn one. By default
 it is image_splits.json of this repository, the PMC-PaIR benchmark split. The file must:
   * have the SHA-256 in split.expected_sha256 (when that is set),
   * cover exactly the paired images, with no source article and no pair across
     partitions,
-  * equal, image by image, the split regenerated from the pairs with split.seed and
+  * for custom inputs only, equal the split regenerated from the pairs with split.seed and
     split.fractions (when split.verify_regeneration is true; a warning is recorded
     otherwise).
 Set paths.existing_split to null to draw the split for another set of pairs.
@@ -65,6 +64,9 @@ def load_existing_split(path, image_ids, pairs, regenerated, cfg):
     if problems:
         raise SystemExit(f"{path} does not fit the image pairs of this run:\n  " + "\n  ".join(problems)
                          + "\nSet paths.existing_split to null to draw a split for these pairs.")
+    if regenerated is None:
+        return split, {"method": "existing_split_file", "file": path.name, "sha256": actual_sha256,
+                       "identical_to_regenerated": None, "retained_assignments": True}, []
     comparison = compare_splits(split, regenerated)
     warnings = []
     if cfg["split"].get("verify_regeneration", True):
@@ -89,9 +91,14 @@ def make_split(cfg):
     if problems:
         raise SystemExit(f"split: {pairs_path} cannot be split:\n  " + "\n  ".join(problems))
     image_ids = sorted({image_id for pair in pairs for image_id in pair})
-    regenerated, groups, components = regenerate(image_ids, pairs, cfg)
-
     existing = cfg["paths"].get("existing_split")
+    from .config import PUBLISHED_SPLIT_SHA256
+    if existing and (cfg["split"].get("expected_sha256") == PUBLISHED_SPLIT_SHA256
+                     or (Path(existing).is_file() and sha256_file(Path(existing)) == PUBLISHED_SPLIT_SHA256)):
+        components, groups = article_groups(image_ids, pairs)
+        regenerated = None
+    else:
+        regenerated, groups, components = regenerate(image_ids, pairs, cfg)
     warnings = []
     if existing:
         split, source, warnings = load_existing_split(existing, image_ids, pairs, regenerated, cfg)
@@ -106,8 +113,8 @@ def make_split(cfg):
     write_split(split, out_dir / "split.json", overwrite=True)
     stats = {
         **source,
-        "seed": cfg["split"]["seed"],
-        "fractions": cfg["split"]["fractions"],
+        "seed": None if regenerated is None else cfg["split"]["seed"],
+        "fractions": None if regenerated is None else cfg["split"]["fractions"],
         "unit": "article groups (connected components merged when they share a source article)",
         **split_statistics(split, pairs, groups, components),
         "integrity": integrity_counts(split, image_ids, pairs),

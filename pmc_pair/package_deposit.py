@@ -2,8 +2,8 @@
 
 Archive membership comes exclusively from file_manifest.csv.  Extra loose files
 (including withheld images) are never selected.  ZIPs in the metadata directory
-are not read.  The rebuilt ZIP bytes can differ from the published ZIPs, but each
-selected member must retain its recorded bytes.
+are not read. Version 2.0.0 must reproduce all file hashes, including the ZIPs.
+The legacy v1 workflow preserves member bytes but allows different ZIP encoding.
 """
 
 from __future__ import annotations
@@ -170,7 +170,13 @@ def package_deposit(images_dir: str | Path, captions_dir: str | Path,
             raise ValueError(f"Output directory overlaps an input directory: {source}")
 
     checksums = _read_checksums(metadata / "SHA256SUMS.txt")
-    for name in sorted(REQUIRED_METADATA):
+    unified = "attribution.csv" in checksums or "article_disjoint_split.json" in checksums
+    if unified:
+        from .unified import METADATA, PUBLISHED_CHECKSUMS_SHA256
+        from .unified_archive import write_component
+        if _sha256(metadata / "SHA256SUMS.txt") != PUBLISHED_CHECKSUMS_SHA256:
+            raise ValueError("SHA256SUMS.txt differs from the published PMC-PaIR 2.0.0 inventory")
+    for name in sorted(METADATA if unified else REQUIRED_METADATA):
         if name not in checksums:
             raise ValueError(f"Required metadata is absent from SHA256SUMS.txt: {name}")
     # Validate metadata before trusting its archive/member names.  The published
@@ -211,12 +217,17 @@ def package_deposit(images_dir: str | Path, captions_dir: str | Path,
             raise ValueError(f"Release summary disagrees with checksums or manifest: {name}")
 
     selected = {row["image_id"] for rows in grouped.values() for row in rows}
-    included = (metadata / "included_image_ids.txt").read_text(encoding="utf-8").splitlines()
-    withheld = (metadata / "withheld_image_ids.txt").read_text(encoding="utf-8").splitlines()
-    if set(included) != selected or len(included) != len(selected):
-        raise ValueError("Manifest images differ from included_image_ids.txt")
-    if selected.intersection(withheld):
-        raise ValueError("The manifest includes a withheld image")
+    if unified:
+        from .article_disjoint_split import read_split
+        if selected != set(read_split(metadata / "article_disjoint_split.json")):
+            raise ValueError("Manifest images differ from retained split")
+    else:
+        included = (metadata / "included_image_ids.txt").read_text(encoding="utf-8").splitlines()
+        withheld = (metadata / "withheld_image_ids.txt").read_text(encoding="utf-8").splitlines()
+        if set(included) != selected or len(included) != len(selected):
+            raise ValueError("Manifest images differ from included_image_ids.txt")
+        if selected.intersection(withheld):
+            raise ValueError("The manifest includes a withheld image")
     # Resolve all selected paths before writing anything.  Extra loose files
     # are deliberately allowed because a full source collection can contain
     # withheld or unselected images.
@@ -244,25 +255,38 @@ def package_deposit(images_dir: str | Path, captions_dir: str | Path,
                 for row in sorted(rows, key=lambda item: item["image_id"]):
                     for kind, directory in (("image", images), ("caption", captions)):
                         member = row[f"{kind}_path"]
+                        if unified:
+                            source = directory / PurePosixPath(member).name
+                            _regular_file(source)
+                            write_component(archive, member, source.read_bytes(),
+                                            int(row[f"{kind}_size_bytes"]), row[f"{kind}_sha256"])
+                            continue
                         _write_member(archive, directory / PurePosixPath(member).name,
                                       member, int(row[f"{kind}_size_bytes"]), row[f"{kind}_sha256"])
-            rebuilt.append({"archive": name, "images": len(rows), "entries": 2 * len(rows),
-                            "bytes": destination.stat().st_size, "sha256": _sha256(destination),
-                            "operation": "repacked_from_manifest_verified_loose_files"})
-        summary.update({"archives": rebuilt, "archive_count": len(rebuilt),
-                        "archive_bytes": sum(item["bytes"] for item in rebuilt),
-                        "zip_entries": sum(item["entries"] for item in rebuilt),
-                        "original_file_bytes_preserved": True})
-        (stage / "release_summary.json").write_text(
-            json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        (stage / "SHA256SUMS.txt").write_text("".join(
-            f"{_sha256(path)}  {path.name}\n" for path in sorted(stage.iterdir())), encoding="utf-8")
+            if not unified:
+                rebuilt.append({"archive": name, "images": len(rows), "entries": 2 * len(rows),
+                                "bytes": destination.stat().st_size, "sha256": _sha256(destination),
+                                "operation": "repacked_from_manifest_verified_loose_files"})
+        if unified:
+            # Verify the new archives against the published checksums. Preserve metadata
+            # byte for byte, including the original line endings on every platform.
+            for name in ("release_summary.json", "SHA256SUMS.txt"):
+                shutil.copyfile(metadata / name, stage / name)
+        else:
+            summary.update({"archives": rebuilt, "archive_count": len(rebuilt),
+                            "archive_bytes": sum(item["bytes"] for item in rebuilt),
+                            "zip_entries": sum(item["entries"] for item in rebuilt),
+                            "original_file_bytes_preserved": True})
+            (stage / "release_summary.json").write_text(
+                json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            (stage / "SHA256SUMS.txt").write_text("".join(
+                f"{_sha256(path)}  {path.name}\n" for path in sorted(stage.iterdir())), encoding="utf-8")
         report = verify_deposit(stage)
         if not report.get("passed"):
             raise ValueError("Repacked deposit failed verification: " + json.dumps(report, ensure_ascii=False))
         if output.exists() or output.is_symlink():
             raise ValueError(f"Output appeared during packaging; refusing replacement: {output}")
-        stage.chmod(0o755)
+        stage.chmod(0o700)
         # Reserve an empty destination, then atomically replace only our own
         # placeholder.  mkdir refuses any concurrently created destination.
         output.mkdir()

@@ -1,44 +1,19 @@
-# Licensing
+# Software and dataset rights
 
-Different terms apply to different files of this repository. Every file belongs to one class
-below.
+Courtesy of the U.S. National Library of Medicine. This fixed research snapshot does not reflect the most current or accurate NLM data. NLM, NIH and HHS do not endorse this dataset. See the [NLM terms and conditions](https://www.nlm.nih.gov/databases/download/terms_and_conditions.html).
 
-| Class | Paths | Terms |
-|---|---|---|
-| Code, documentation, configuration, prompts, examples and tests | `pmc_pair/**`, `scripts/**`, `prompts/**`, `examples/**`, `tests/**`, `docs/**`, `README.md`, `LICENSE`, `LICENSING.md`, `THIRD_PARTY_NOTICES.md`, `CITATION.cff`, `SHA256SUMS`, `config.example.yaml`, `pyproject.toml`, `requirements.txt`, `environment.yml`, `.gitattributes`, `.gitignore` | MIT license in [`LICENSE`](LICENSE) |
-| Data | `image_splits.json`, `label_taxonomy.json` | [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (CC BY 4.0) |
+The [MIT licence](LICENSE) covers the code, documentation, configurations, prompts, examples and tests. Quoted material retains its source terms. We distribute the two bundled data files, `image_splits.json` and `label_taxonomy.json`, with the [version 2.0.0 collection](https://doi.org/10.5281/zenodo.25449144). The following grant covers our rights in these files.
 
-A path that is not in this table is covered by neither license.
+PMC-PaIR's collection and original author-contributed annotations are licensed under the Creative Commons Attribution–NonCommercial–ShareAlike 4.0 International licence (CC BY-NC-SA 4.0). The accompanying attribution tables provide the original source references, author names, licensing information, credit notices and modification records for each included image and caption.
 
-## What `LICENSE` covers
+The grant covers rights held by the compilers. Source creators and other rightsholders license their contributions directly. See the [collection licence](https://creativecommons.org/licenses/by-nc-sa/4.0/) and the deposit's `LICENSE.md`.
 
-`LICENSE` holds the standard MIT text. In this repository, its words "this software and
-associated documentation files" mean the files of the first class and no others. A wheel built
-from `pyproject.toml` holds only the `pmc_pair` package, so all of its code is in the first class.
+For an image and its caption, join `file_manifest.csv` to `attribution.csv` by `image_id`. Use `pmcid` to find the full parent publication in `attribution_articles.csv`. Check `contribution_credits.csv` for separately credited publications and panels. The numerical image index does not assert a panel letter. The `panel_basis` field flags inferred mappings. For a descriptor use the two image IDs in their original order joined by `|` and the field name in `descriptor_credits.csv`.
 
-## Data files
+When sharing, credit Guy Shmueli and Tom Hope, cite the dataset version, link to the licence and mark changes. Use the bylines, copyright and credit notices, source and licence links and modification records for the material used. A CC BY-NC notice with no version number is identified by its linked statement. Consult the [legal code](https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode.en) for noncommercial use and ShareAlike obligations.
 
-`image_splits.json` (the article-disjoint benchmark split) and `label_taxonomy.json` (the label
-vocabularies and the rules that map pair descriptions to labels) are released under the
-Creative Commons Attribution 4.0 International license, to the extent that the authors hold
-copyright or similar rights in them. Legal code:
-https://creativecommons.org/licenses/by/4.0/legalcode
+See [third-party notices](THIRD_PARTY_NOTICES.md) for external resources.
 
-Attribute the PMC-PaIR dataset and its authors as listed in [`CITATION.cff`](CITATION.cff), and
-indicate any modifications, as the license requires. The same terms apply to the copies of these
-files elsewhere: `label_taxonomy.json` in the PMC-PaIR dataset (see its `LICENSE.txt`) and
-`data/article_disjoint_split.json` in the `pmc-pair-retrieval` repository, which is identical to
-`image_splits.json`.
+## Historical data
 
-## Material outside this repository
-
-The articles, images and captions that the pipeline reads or writes are not in this repository.
-Images and captions keep the terms recorded for each image in `licenses.csv` of the PMC-PaIR
-dataset. [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) points to the sources of the articles
-and of PMC-Patients. The Python packages in `requirements.txt` are installed separately, under
-their own terms.
-
-## Quotations
-
-Quoted text keeps the terms of its source wherever it appears, including the sentence from the
-PMC-Patients README quoted in `README.md`.
+The [v1 download](https://doi.org/10.5281/zenodo.23439169) has a different inventory. Its `licenses.csv` omitted noncommercial conditions for 38 image and caption sets in `images_captions_001.zip`. Do not rely on the old commercial-use or display flags to determine reuse rights. Consult the original source and contribution notices. The [curation account](docs/CURATION.md#file-eligibility-and-credits) describes the corrections and exclusions in version 2.0.0. The new collection licence does not change earlier grants.

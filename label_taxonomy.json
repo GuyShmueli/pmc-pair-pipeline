@@ -79,7 +79,7 @@
       "ultrasound": "Ultrasound and echocardiography, including Doppler techniques."
     }
   },
-  "expected_unique_images": 86893,
+  "expected_unique_images": 86623,
   "matching": {
     "anatomy_vessel_span": "(?<!\\w)(?:(?:left|right|bilateral|common|internal|external|anterior|posterior|superior|inferior|middle|central|ascending|descending|proximal|distal|main|peripheral|lateral|medial|deep|superficial|cerebral|cerebellar|intracranial|intracerebral|carotid|coronary|pulmonary|hepatic|liver|portal|splenic|spleen|renal|kidney|mesenteric|gastric|gastroepiploic|pancreatic|pancreaticoduodenal|gastroduodenal|celiac|coeliac|vertebral|basilar|femoral|popliteal|tibial|fibular|peroneal|iliac|jugular|subclavian|axillary|brachial|brachiocephalic|radial|ulnar|saphenous|ophthalmic|retinal|choroidal|uterine|ovarian|testicular|gonadal|penile|temporal|facial|maxillary|intercostal|lumbar|dorsal|pedal|umbilical|thoracic|abdominal|cervical|spinal)\\s+){0,7}(?:artery|vein|arterial system|venous system|vessels?|(?:arterial|venous) (?:branches|branch|tree|circulation|bed)|vasculature|aorta|vena cava|venous sinus(?:es)?|sagittal sinus|transverse sinus|sigmoid sinus|torcula|circle of willis|carotid siphon)(?!\\w)",
     "diagnosis_clause_separator": "\\s*(?:;|,|\\bbut\\b|\\bhowever\\b|\\band\\b|\\bwith\\b|\\bplus\\b|\\bcomplicated by\\b|\\bassociated with\\b|\\bdue to\\b)\\s*",

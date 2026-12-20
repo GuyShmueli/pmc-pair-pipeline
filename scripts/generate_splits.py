@@ -1,27 +1,21 @@
 #!/usr/bin/env python3
-"""Regenerate the article-disjoint split from image pairs and compare it with image_splits.json.
+"""Verify the retained PMC-PaIR 2.0.0 assignments.
 
     python scripts/generate_splits.py --pairs /path/to/zenodo-download/image_pairs.json
 
-Procedure (pmc_pair/article_disjoint_split.py):
-  1. Form the connected components of the image graph given by the positive pairs.
-  2. Merge components that share a source article into groups.
-  3. Sort the groups by their smallest image ID (string order) and shuffle them with
-     random.Random(42).
-  4. Assign whole groups by group count: the first int(0.8 * N) groups to train, the
-     next int(0.1 * N) to val, the rest to test.
+The default check verifies ordered pair IDs, the packaged split fingerprint,
+exact endpoint coverage and disjoint articles and pairs. For the published roster,
+--expected FILE compares another map against the retained assignments.
 
-Checks (exit status 0 only if every check passes, 1 otherwise):
-  * the pairs contain no repeated pair, no self-pair and no malformed image ID;
-  * every image is assigned, and no source article and no pair crosses partitions;
-  * the regenerated split equals the expected split image by image. The expected split
-    is image_splits.json of this repository unless --expected names another file
-    (or "none"). The packaged file must also have the SHA-256 listed in SHA256SUMS.
+Use --expected none to draw a custom split. For a different roster, --expected FILE
+compares that file against a custom draw. Only custom draws use the seed and fractions.
+They merge connected components sharing an article, sort by smallest image ID,
+shuffle whole groups and assign them to train, validation and test.
 
-The computed counts are printed as JSON. --output writes the regenerated split (only if
-every check passes) and --report writes the JSON summary; existing files are never
-overwritten. Only the Python standard library is needed; the package does not have to be
-installed.
+All modes reject repeated pairs, self-pairs and malformed IDs. The program prints
+JSON and exits successfully only when all checks pass. --output writes the checked
+map on success and --report writes the summary. Both paths must be new.
+Only the Python standard library is needed.
 """
 
 from __future__ import annotations
@@ -37,11 +31,12 @@ REPOSITORY = Path(__file__).resolve().parents[1]
 if str(REPOSITORY) not in sys.path:  # allows running from a checkout without installation
     sys.path.insert(0, str(REPOSITORY))
 
-from pmc_pair.article_disjoint_split import (DEFAULT_FRACTIONS, DEFAULT_SEED, PARTITIONS,  # noqa: E402
+from pmc_pair.article_disjoint_split import (DEFAULT_FRACTIONS, DEFAULT_SEED, PAIR_DIGEST, PARTITIONS,  # noqa: E402
                                              article_groups, assign_groups, check_fractions, check_seed,
-                                             compare_splits, integrity_counts, pair_problems, read_pairs,
+                                             compare_splits, digest, integrity_counts, pair_problems, read_pairs,
                                              read_split, sha256_file, split_problems, split_statistics,
                                              split_to_bytes, write_split)
+from pmc_pair.config import PUBLISHED_SPLIT_SHA256  # noqa: E402
 
 PUBLISHED_SPLIT = REPOSITORY / "image_splits.json"
 
@@ -58,8 +53,8 @@ def parse_arguments(argv=None):
     parser.add_argument("--pairs", type=Path, required=True,
                         help="image_pairs.json of the release (or a JSON list of [image_id, image_id])")
     parser.add_argument("--expected", default=str(PUBLISHED_SPLIT),
-                        help='split to compare with (default: image_splits.json of this repository); "none" skips it')
-    parser.add_argument("--output", type=Path, help="write the regenerated split here (new file)")
+                        help='compare with a split file (default image_splits.json) or use "none" for a custom draw')
+    parser.add_argument("--output", type=Path, help="write the checked split here (new file)")
     parser.add_argument("--report", type=Path, help="write the JSON summary here (new file)")
     parser.add_argument("--seed", type=non_negative_int, default=DEFAULT_SEED,
                         help=f"shuffle seed, a non-negative integer (default {DEFAULT_SEED})")
@@ -101,15 +96,29 @@ def main(argv=None):
     if problems:
         summary = {"pairs_file": {"name": args.pairs.name, "records": len(pairs)}, "problems": problems,
                    "passed": False}
-        print(json.dumps(summary, indent=2))
-        print("FAILED: the pairs file cannot be split: " + "; ".join(problems), file=sys.stderr)
-        return 1
+        return report_result(args, summary)
 
+    published = read_split(PUBLISHED_SPLIT) if args.expected.lower() != "none" else None
+    retained = published is not None and (Path(args.expected).resolve() == PUBLISHED_SPLIT.resolve()
+                                          or set(image_ids) == published.keys())
+    pair_ids_sha256 = digest("|".join(pair) for pair in pairs)
+    if retained:
+        if set(image_ids) != published.keys():
+            problems.append("Image coverage differs from the published map")
+        if pair_ids_sha256 != PAIR_DIGEST:
+            problems.append("Ordered pair IDs differ from the published benchmark")
+        if sha256_file(PUBLISHED_SPLIT) != PUBLISHED_SPLIT_SHA256:
+            problems.append("Bundled split SHA-256 mismatch")
+        if problems:
+            return report_result(args, {"passed": False, "problems": problems,
+                                        "pairs_file": {"name": args.pairs.name, "records": len(pairs),
+                                                       "pair_ids_sha256": pair_ids_sha256}})
     components, groups = article_groups(image_ids, pairs)
-    regenerated = assign_groups(groups, args.seed, fractions)
+    regenerated = published if retained else assign_groups(groups, args.seed, fractions)
     problems += split_problems(regenerated, image_ids, pairs)
     summary = {
-        "pairs_file": {"name": args.pairs.name, "sha256": sha256_file(args.pairs), "records": len(pairs)},
+        "pairs_file": {"name": args.pairs.name, "sha256": sha256_file(args.pairs), "records": len(pairs),
+                       "pair_ids_sha256": pair_ids_sha256},
         "seed": args.seed,
         "fractions": fractions,
         "procedure": "connected components of the pair graph, merged when they share a source article; "
@@ -121,6 +130,9 @@ def main(argv=None):
         "comparison": None,
     }
 
+    if retained:
+        summary.update(procedure="Check retained assignments against the pinned split and article graph",
+                       seed=None, fractions=None, split_sha256=summary.pop("regenerated_sha256"))
     if args.expected.lower() != "none":
         expected_path = Path(args.expected)
         expected_sha256 = sha256_file(expected_path)
@@ -134,11 +146,11 @@ def main(argv=None):
             expected = {}
         comparison = compare_splits(expected, regenerated)
         comparison.update({"expected_file": expected_path.name, "expected_sha256": expected_sha256,
-                           "byte_identical": expected_sha256 == summary["regenerated_sha256"],
+                           "byte_identical": expected_sha256 == summary["split_sha256" if retained else "regenerated_sha256"],
                            "expected_file_problems": split_problems(expected, image_ids, pairs)})
         summary["comparison"] = comparison
         if not comparison["identical"]:
-            problems.append(f"the regenerated split differs from {expected_path.name} for "
+            problems.append(f"the checked split differs from {expected_path.name} for "
                             f"{comparison['differing_assignments']} images "
                             f"({comparison['only_in_expected']} only in the file, "
                             f"{comparison['only_in_actual']} only in the pairs)")
@@ -148,6 +160,11 @@ def main(argv=None):
 
     if args.output is not None and summary["passed"]:
         write_split(regenerated, args.output)
+    return report_result(args, summary)
+
+
+def report_result(args, summary):
+    """Emit a machine-readable result for successful and unsuccessful checks."""
     if args.report is not None:
         args.report.parent.mkdir(parents=True, exist_ok=True)
         with open(args.report, "x", encoding="utf-8", newline="\n") as handle:
@@ -155,7 +172,7 @@ def main(argv=None):
             handle.write("\n")
     print(json.dumps(summary, indent=2))
     if not summary["passed"]:
-        print("FAILED: " + "; ".join(problems), file=sys.stderr)
+        print("FAILED: " + "; ".join(summary["problems"]), file=sys.stderr)
     return 0 if summary["passed"] else 1
 
 

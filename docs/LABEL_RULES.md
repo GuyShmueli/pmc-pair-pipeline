@@ -15,7 +15,7 @@ the release (its SHA-256 is recorded in `MANIFEST.json`).
 | `normalization` | `replacements` (`{pattern, replacement}`, regular expressions for spelling variants and plurals, e.g. `tumou?rs?` → `tumor`, `\bhaem` → `hem`), `alias_regular_plurals`, and descriptions of both |
 | `rules` | per field, a list of rules: `id`, `label` (a category), `kind` (`specific`, `fallback` or `generic`), `priority`, `aliases` (words and phrases) and `patterns` (regular expressions) |
 | `matching` | regular expressions for vessel phrases (`anatomy_vessel_span`), diagnosis clause separators, negation, resolution, unresolved conditions, normal and postoperative reports, and the `priority_policy` as text |
-| `expected_unique_images` | number of images of the released annotations (86,893); `label-images` reports it next to the number of images it labeled |
+| `expected_unique_images` | number of images of the released annotations (86,623). `label-images` reports it next to the number of images it labeled |
 | `version` | version of the taxonomy |
 
 ## Procedure
@@ -80,12 +80,7 @@ receives `nuclear_medicine`. Because "pet" is also an ordinary word ("pet dog", 
 pet." for petrolatum in patch tests), the abbreviation PET counts in a caption only when
 it is written in capitals. No other category is read from captions. The caption category
 and the condition on PET are set in `labels.py` (`CAPTION_RULE`, `CAPITAL_PET`), not in
-`label_taxonomy.json`. In the released labels, 2,811 images have a caption that names
-nuclear-medicine imaging (2,808 of them have a caption file in the Zenodo deposit; the other
-3 are withheld images that also have the category from a pair); for 873 of them the
-category comes only from the caption. The captions are those of the released
-`image_pairs.json` of a pipeline release, and the `captions/IMAGE_ID.txt` files in the
-ZIP archives of the Zenodo deposit.
+`label_taxonomy.json`. The caption rule matches 2,799 retained images. Each caption is available under `captions/IMAGE_ID.txt` in a deposit archive. The complete labels contain 316,978 assignments.
 
 `label-images` also writes, in `<work_dir>/labels/`:
 - `phrase_mappings.json`: every distinct description of each field, with its normalized
@@ -142,6 +137,3 @@ for field in FIELDS:
     different = [i for i in released if recomputed.get(i, {}).get(field) != released[i][field]]
     print(f"{field}: {len(different)} of {len(released)} images differ, e.g. {different[:3]}")
 ```
-
-The 68 withheld images of the Zenodo deposit have no caption file; the caption rule changes
-the labels of none of them.

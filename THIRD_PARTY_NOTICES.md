@@ -26,10 +26,7 @@ The articles that a pipeline run downloads come from the U.S. National Library o
 NIH NLM NCBI PubMed Central (PMC) Article Datasets - Full-Text Biomedical and Life Sciences Journal
 Articles on AWS, <https://registry.opendata.aws/ncbi-pmc>. The
 [bucket README](https://pmc-oa-opendata.s3.amazonaws.com/README.txt) states the terms of use of
-these data, and each article keeps its own terms.
-
-The images and captions of the PMC-PaIR dataset keep the terms recorded for each image in
-`licenses.csv` of the dataset.
+these data. The revised collection uses CC BY-NC-SA 4.0. Consult `attribution.csv`, `attribution_articles.csv`, `contribution_credits.csv` and `descriptor_credits.csv` for the applicable component terms, required source information and notices.
 
 ## Python packages
 

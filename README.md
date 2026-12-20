@@ -1,39 +1,47 @@
 # PMC-PaIR dataset construction pipeline
 
-Code implementing **CHIPA** (Citation-guided Hierarchical Image-Pair Annotation), the workflow
-behind **PMC-PaIR**, a dataset of positive medical image pairs and image-level labels derived
-from published case reports in PubMed Central. Candidate case pairs come from
-citation links in PMC-Patients; language models read the case descriptions, citation
-evidence and figure captions (text only, no pixels) and propose image pairs that share
-modality, anatomical region and pathology family.
+[PMC-PaIR 2.0.0](https://doi.org/10.5281/zenodo.25449144) contains **85,828 clinically similar image pairs** linking **86,623 images and their captions** from 55,862 PubMed Central articles. It includes 316,978 image-level label assignments. Both retrieval tasks use the same [article-disjoint partitions](#benchmark-split).
 
-One configuration file drives the whole workflow:
+In version 2.0.0, we updated licensing and attribution information, corrected citation links and addressed cross-partition image duplication while preserving the original partition assignments of retained images.
 
+* **Using the dataset** — [Download and extract the files](#download-and-extraction), [verify the release or rebuild its archives](docs/DEPOSIT.md) and [check the source credits](LICENSING.md). These steps run offline once the files and dependencies are available. They require no model calls or API key.
+* **Understanding the revision** — [Post-annotation curation](docs/CURATION.md) explains how we selected the final pairs, checked image reuse, updated labels and replaced citation passages with references. The [original dataset](https://doi.org/10.5281/zenodo.23439169) and its retrieval measurements refer to a different population. See the [v1 licensing note](LICENSING.md#historical-data) before reusing earlier files.
+* **Constructing a new dataset** — [CHIPA](docs/METHOD.md) uses citation links, case descriptions and figure captions to propose image pairs. A new annotation run will have its own outputs. The curation and source review that produced version 2.0.0 are separate steps.
+
+We version the pipeline software (1.1.0) independently of the dataset (2.0.0).
+
+## Download and extraction
+
+Courtesy of the U.S. National Library of Medicine. This fixed research snapshot does not reflect the most current or accurate NLM data. NLM, NIH and HHS do not endorse this dataset. See the [NLM terms and conditions](https://www.nlm.nih.gov/databases/download/terms_and_conditions.html).
+
+Download all 19 files from [Zenodo](https://doi.org/10.5281/zenodo.25449144) or the [matching Hugging Face revision](https://huggingface.co/datasets/dhtandguy21/PMC-PaIR/tree/c490063430e6841d58ae0c4c5a5bf68e164035e7). Use a clean directory containing `SHA256SUMS.txt` and the 18 files it lists. Leave the Hugging Face card (`README.md`), Git metadata and cache directories outside it. Keep the dataset's `README.txt` and `LICENSE.md`.
+
+Set `DATA` to the download directory. This example uses GNU `sha256sum` to check the published checksum list, then every payload file, before extracting all four archives. Allow about 18 GB for the download and extracted files together.
+
+```bash
+export DATA=/absolute/path/to/pmc-pair-2.0.0
+(
+    set -eu
+    cd "$DATA"
+    echo "f7a54da9f3403ce2431b22bdc844a1c036d1cb7cf17acd9bbd868ef21a14876a  SHA256SUMS.txt" | sha256sum -c -
+    sha256sum -c SHA256SUMS.txt
+    test ! -e images && test ! -e captions || exit 1
+    for shard in 001 002 003 004
+    do
+        python -m zipfile -e "images_captions_${shard}.zip" .
+    done
+)
 ```
-select-cases → download → extract-figures → filter-images → prepare-pairs
-  → llm (annotation-ready pairs): citation-analysis → question-generation
-       → answer-generation → pair-selection
-  → finalize-pairs → label-images → split → export (+ checks)
-```
 
-[`docs/METHOD.md`](docs/METHOD.md) describes how each step is implemented and lists its
-default parameters.
+Keep the metadata at the same level as `images/` and `captions/`. Each ID has one JPEG and one UTF-8 caption. The revised format requires no historical files, withheld lists or extra eligibility filters. The case references identify citing and cited publications. They contain no citation passages. The order of `pair_id` is independent of citation direction.
 
-<!-- BEGIN release-status -->
-## Data and weights
-
-The dataset is available from Zenodo: https://doi.org/10.5281/zenodo.23439169
-
-For model training and retrieval evaluation, see the companion `pmc-pair-retrieval`
-repository.
-<!-- END release-status -->
+Use a revision of the [retrieval repository](https://github.com/GuyShmueli/pmc-pair-retrieval) that explicitly supports this dataset version. Earlier loaders, model weights and reported scores refer to the historical release.
 
 ## Installation
 
-Python ≥ 3.10 and the [Tesseract OCR](https://github.com/tesseract-ocr/tesseract) program
-are needed.
+Use Python 3.10 or newer. The image filtering stage of CHIPA also needs [Tesseract OCR](https://github.com/tesseract-ocr/tesseract). You can verify the dataset and repackage the files without running OCR.
 
-In the repository folder:
+Run the following commands in the repository folder.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
@@ -45,25 +53,15 @@ pip install -e . --no-deps                              # editable: default path
 Alternatively `conda env create -f environment.yml` (includes Tesseract), then
 `conda activate pmc-pair` and `pip install -e . --no-deps`.
 
-## Checking the downloaded Zenodo dataset
+## Checking or repackaging a deposit
 
-Once the dataset is available, download all files from its Zenodo record (see
-[Data and weights](#data-and-weights)) into one directory. Before extracting the four ZIPs,
-check their contents and the annotation files from the repository root:
+From this repository, run the CPU verifier on the complete download.
 
 ```bash
-python -m pmc_pair verify-deposit --data-dir /path/to/zenodo-download
+python -m pmc_pair verify-deposit --data-dir "$DATA" --split-file image_splits.json
 ```
 
-This checks the deposited files directly. It needs no source articles, model responses,
-API key or GPU. The split is distributed with the code rather than the dataset. To check
-it too, add `--split-file image_splits.json`. The command leaves the downloaded files
-unchanged; an optional `--report-file` must name a new file outside the download directory.
-
-To repack a release from image and caption files, use `package-deposit` with explicit
-input directories. See [`docs/DEPOSIT.md`](docs/DEPOSIT.md) for the downloaded file layout,
-checks and repackaging command. These commands handle the Zenodo layout. The `export` and
-`check` commands below handle the output of a pipeline run, which has a different layout.
+This reads the embedded assignments and archived bytes, checks all references, recomputes labels and compares the provided split. See [the packaging and verification guide](docs/DEPOSIT.md) for the offline repacking command. A separate compatibility path supports the historical v1 layout.
 
 ## Quick start: synthetic example (offline, under a minute, no API key)
 
@@ -78,6 +76,17 @@ through every filter: 11 candidate case pairs → 7 with a confirmed citation �
 annotation-ready (model stages) → 5 image pairs.
 
 ## Running the full pipeline
+
+We obtained the original annotations in separate production steps. This implementation automates the [CHIPA construction workflow](docs/METHOD.md) (Citation-guided Hierarchical Image-Pair Annotation). Starting from PMC-Patients citation links, language models use case descriptions, citation evidence and captions as text inputs. They propose pairs sharing a modality, anatomical region and pathology family.
+
+```
+select-cases → download → extract-figures → filter-images → prepare-pairs
+  → llm (annotation-ready pairs): citation-analysis → question-generation
+       → answer-generation → pair-selection
+  → finalize-pairs → label-images → split → export (+ checks)
+```
+
+The resulting [construction export](docs/OUTPUTS.md) precedes [post-annotation review](docs/CURATION.md). To check the published data directly, use [the release utilities](#checking-or-repackaging-a-deposit).
 
 Copy the configuration and set `paths.pmc_patients` ([locations](#inputs-and-outputs)). For a
 run on your own data, also set `paths.existing_split: null`: the default names the benchmark
@@ -98,7 +107,7 @@ python -m pmc_pair status          --config config.yaml   # counts of the steps 
 `--allow-api-calls` is given and `OPENAI_API_KEY` is set.
 
 ```bash
-export OPENAI_API_KEY=...                                  # never write keys into files
+# Supply credentials securely only for an explicitly authorized annotation run.
 python -m pmc_pair llm citation-analysis --config config.yaml          # dry run: writes request files, sends nothing
 python -m pmc_pair llm citation-analysis --config config.yaml --limit 20 --sync --allow-api-calls   # small trial
 python -m pmc_pair llm citation-analysis --config config.yaml --submit-batch --allow-api-calls     # Batch API
@@ -147,7 +156,7 @@ split (`image_splits.json` in this code repository, see Benchmark split). A pipe
 per-step files to `paths.work_dir` and a release to `paths.release_dir` (defaults `data/work`
 and `data/release`; file names in `release.file_names`):
 
-| Release file | Content |
+| Intermediate construction export | Content |
 |---|---|
 | `image_pairs.json` | image pairs with shared modality, anatomy, diagnosis and both captions |
 | `image_labels.jsonl` | modality / anatomy / diagnosis labels per image |
@@ -158,14 +167,9 @@ and `data/release`; file names in `release.file_names`):
 | `MANIFEST.json`, `CHECKS.json` | checksums, settings and statistics; check results |
 
 Formats: [`docs/OUTPUTS.md`](docs/OUTPUTS.md). Label taxonomy and mapping: [`docs/LABEL_RULES.md`](docs/LABEL_RULES.md).
-The Zenodo deposit uses `case_pair_citations_eligible.json`, four `images_captions_NNN.zip`
-archives and licensing metadata, and does not contain a split file. Its pair records have no
-`captions` field, because the captions are in the ZIPs. Its layout is described in
-[`docs/DEPOSIT.md`](docs/DEPOSIT.md).
+The unified deposit has four-field pairs, separate archived captions and images, image labels, the fixed split, attribution and reference tables. The deposit omits historical citation passages and intermediate annotation text. The construction export is a separate intermediate format. Apply the documented selection, rights and attribution decisions before distributing any output.
 
-Not included: the regeneration of PMC-Patients (use the PMC-Patients code), the license
-review, withholding decisions and creation of the deposit's metadata files, and the
-experiments of the Data Descriptor's Technical Validation.
+The PMC Open Access Subset is described by the [National Library of Medicine](https://pmc.ncbi.nlm.nih.gov/tools/openftlist/). Cite [Zhao et al. (2023)](https://doi.org/10.1038/s41597-023-02814-8) and [the PMC-Patients collection](https://doi.org/10.6084/m9.figshare.c.6723465) when using this workflow.
 
 PMC-Patients is published at the locations below. Each states its own terms (read on 5 November
 2026), and this repository makes no statement about which of them applies to any use of
@@ -184,47 +188,16 @@ code starts from PMC Open Access bulk files on the PMC FTP site, which NCBI remo
 
 ## Benchmark split
 
-`image_splits.json` in this repository is the PMC-PaIR benchmark split (SHA-256
-`b0b7be4be1597fa4e557fa4c5a51d0148361c2f253a604cf3df4a95a277c30eb`, also listed in
-[`SHA256SUMS`](SHA256SUMS)). It is distributed with the code, not in the Zenodo data
-files. The `pmc-pair-retrieval` repository includes the same assignments as
-`data/article_disjoint_split.json`. The split is article-disjoint:
+`image_splits.json` is the subset of the historical map for the retained IDs. Its SHA-256 is `921c3ec57fc5f1ab550d896c6f700fb96447b91f585eb8b7b44965114992e629`. It is byte-identical to `article_disjoint_split.json` in the 2.0.0 download. Article and pair boundaries are preserved. The current graph yields 13,312 article groups if reconstructed. Repeating the original seed on this smaller graph would change assignments.
 
-1. Images are nodes and positive image pairs are edges; the connected components are formed.
-2. Components that share a source article (the PMC number at the start of the image ID) are
-   merged into groups.
-3. The groups are sorted by their smallest image ID, compared as strings, and shuffled with
-   `random.Random(42)`.
-4. Whole groups are assigned by group count: the first `int(0.8 * N)` groups to train, the next
-   `int(0.1 * N)` to val and the rest to test, for N groups (both products rounded down).
-
-| Partition | Images | Image pairs | Article groups |
+| Partition | Images | Positive pairs | Parent articles |
 |---|---:|---:|---:|
-| train | 70,552 | 70,262 | 10,670 |
-| val | 8,245 | 8,034 | 1,333 |
-| test | 8,096 | 7,848 | 1,335 |
-| total | 86,893 | 86,144 | 13,338 |
+| Train | 70,312 | 69,981 | 45,199 |
+| Validation | 8,233 | 8,020 | 5,418 |
+| Test | 8,078 | 7,827 | 5,245 |
+| Total | 86,623 | 85,828 | 55,862 |
 
-Every image has exactly one partition, and no source article and no image pair spans two
-partitions. To regenerate the split from the released pairs and compare it, image by image,
-with the packaged file (standard library only; exit status 1 on any difference):
-
-```bash
-python scripts/generate_splits.py --pairs /path/to/zenodo-download/image_pairs.json
-```
-
-The script also rejects repeated pairs, self-pairs and malformed image IDs, and checks the
-packaged file against `SHA256SUMS`. `--output FILE` writes the regenerated split (only if
-every check passes) and `--report FILE` the computed counts; existing files are never
-overwritten.
-
-The `split` step uses the same file (`paths.existing_split`). It checks the file's SHA-256
-(`split.expected_sha256`), its coverage and integrity, and that it equals the split
-regenerated from the pairs of the run. The release checks repeat the coverage, integrity and
-regeneration checks on the released pairs. For another set of pairs, set
-`paths.existing_split: null`; the step then draws the split with the same procedure and seed
-(a non-negative integer). Turning off `split.verify_regeneration` is recorded as a warning in
-`<work_dir>/split/stats.json` and `CHECKS.json`, as is an empty partition.
+Run `python scripts/generate_splits.py --pairs "$DATA/image_pairs.json"` to verify the packaged map. This standard-library check compares ordered pair IDs and the frozen map, verifies image coverage and tests article and pair boundaries. For a separate custom split use `--expected none` with your chosen seed and fractions.
 
 ## Checks
 
@@ -237,27 +210,19 @@ all checks pass; `python -m pmc_pair check --config config.yaml` repeats them. T
 misaligned records (captions vs. `pair_id`, citation record for every pair), invalid or
 duplicate pairs, labels outside the vocabulary or different from labels recomputed from pairs,
 captions and taxonomy, splits that miss images, separate the images of a pair or of a source article, or
-differ from the split regenerated from the released pairs, missing image files, and files that
+differ from the pinned assignments or the applicable custom split, missing image files, and files that
 differ from the SHA-256 recorded in `MANIFEST.json`.
 
 The tests cover the example run, the scope of each model stage, batch handling with a fake
 client, cache and stale-output rules, the repair of malformed responses, the label examples
 in `tests/label_examples.json`, the article-disjoint split, the deposit checks and
 repackaging, and that the checks detect deliberately corrupted releases. An optional test
-regenerates the benchmark split from the released pairs; it runs only when
+checks released pairs against retained assignments. It runs only when
 `PMC_PAIR_RELEASE_PAIRS` is set to a release's `image_pairs.json`.
 
-## Verified checks
+## Checks specific to the unified population
 
-These checks run on a CPU without an API key. The label, split and deposit checks use
-the deposited files.
-
-| Kind | What is run | Result | Where |
-|---|---|---|---|
-| Regenerating the labels | the label comparison of [`docs/LABEL_RULES.md`](docs/LABEL_RULES.md#comparing-with-existing-labels) on the deposited `image_pairs.json`, `label_taxonomy.json` and `image_labels.jsonl` and the extracted captions | no difference in any field for the 86,893 records (the 68 withheld images have no caption file; the caption rule changes none of them) | label rules: [`docs/LABEL_RULES.md`](docs/LABEL_RULES.md) |
-| Regenerating the split | `scripts/generate_splits.py` on the deposited `image_pairs.json` | byte-identical to `image_splits.json` | Benchmark split, above |
-| Checking the deposit | `verify-deposit` | checksums, archive contents and records agree | [`docs/DEPOSIT.md`](docs/DEPOSIT.md) |
-| Running the workflow | `examples/run_example.py` and the tests | every step runs on invented articles with ready-made responses | Quick start, above |
+The verifier checks all 173,246 ZIP members, all labels and all endpoints. It requires the published checksum list, complete credit tables and reference-only citations. It rejects unsupported item terms, missing captions and source articles that cross partitions. These technical checks cannot establish clinical validity or ownership. See [the credit and licensing guide](LICENSING.md).
 
 ## Repository layout
 
@@ -269,29 +234,19 @@ image_splits.json     article-disjoint benchmark split (checksums in SHA256SUMS)
 config.example.yaml
 examples/        synthetic example (generator, config, runner)
 tests/           tests for consequential errors
-scripts/         split regeneration (generate_splits.py); SLURM template for CPU-bound steps
-docs/            method, outputs, label taxonomy, Zenodo validation and repackaging
+scripts/         split validation (generate_splits.py) and SLURM template for CPU-bound steps
+docs/            construction, curation, label rules, release checks and repackaging
 LICENSE          MIT license (LICENSING.md lists the paths it covers)
 LICENSING.md     the terms for each path of the repository
 THIRD_PARTY_NOTICES.md   pointers to the sources of the articles and of PMC-Patients
 ```
 
-## Citation and license
+## Citation and licence
 
-Please cite the PMC-PaIR Data Descriptor, the dataset (*PMC-PaIR: Clinically similar medical
-image pairs from PubMed Central case reports*, DOI 10.5281/zenodo.23439169, see
-[Data and weights](#data-and-weights)), this code (Guy Shmueli and Tom Hope, *PMC-PaIR dataset construction pipeline*) and
-PMC-Patients (Zhao et al., *Scientific Data* 10, 909, 2023). Citation metadata:
-[`CITATION.cff`](CITATION.cff).
+Guy Shmueli and Tom Hope. *PMC-PaIR: Clinically similar medical image pairs from PubMed Central case reports*. Version 2.0.0. Zenodo, 2026. [10.5281/zenodo.25449144](https://doi.org/10.5281/zenodo.25449144).
 
-The code, documentation, configuration, prompts, examples and tests are released under the MIT
-license ([`LICENSE`](LICENSE)). The data files `image_splits.json` and `label_taxonomy.json` are
-released under CC BY 4.0. [`LICENSING.md`](LICENSING.md) lists the paths of each class. Neither
-license covers the images and captions, which keep the terms recorded for each image in the
-deposit's `licenses.csv`. [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) points to the sources
-of the articles and of PMC-Patients, which state their own terms.
+Please cite the dataset version used, the [accompanying preprint](https://doi.org/10.48550/arXiv.2611.31465), this software and the data sources in [CITATION.cff](CITATION.cff). The [MIT licence](LICENSE) covers the software. [LICENSING.md](LICENSING.md) describes the terms for the bundled partition and taxonomy files.
 
-The articles this pipeline downloads are part of the PMC Article Datasets of the U.S. National
-Library of Medicine (NLM): NIH NLM NCBI PubMed Central (PMC) Article Datasets - Full-Text Biomedical
-and Life Sciences Journal Articles on AWS, https://registry.opendata.aws/ncbi-pmc/. The
-[bucket README](https://pmc-oa-opendata.s3.amazonaws.com/README.txt) states their terms of use.
+We license the PMC-PaIR collection and our original annotations under the Creative Commons Attribution–NonCommercial–ShareAlike 4.0 International licence (CC BY-NC-SA 4.0). The accompanying attribution tables provide the original source references, author names, licensing information, credit notices and modification records for each included image and caption.
+
+Our licence covers only the rights we hold. Source creators and other rightsholders license their contributions directly. See the [collection licence](https://creativecommons.org/licenses/by-nc-sa/4.0/) and the deposit's `LICENSE.md`.

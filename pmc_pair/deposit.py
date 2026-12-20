@@ -1,11 +1,12 @@
 """Verify the downloaded public PMC-PaIR deposit.
 
-This layout has separate image/caption ZIPs, licensing and availability metadata, and
+Unified deposits use complete archives and credit tables. The legacy v1 path has availability metadata and
 annotation files. The check is deliberately separate from ``checks.check_release``, which
 checks exported pipeline outputs with captions embedded in pair records.
 
 All top-level files except SHA256SUMS.txt must be listed in that checksum file.
-Additional checksummed flat files are integrity checked but not interpreted. Extracted
+Only the legacy v1 format permits extra checksummed flat files. Version 2.0.0
+also requires the published checksum list to match its pinned SHA-256. Extracted
 ``images/`` and ``captions/`` directories may coexist with the download and are ignored:
 this command verifies the archived payloads, not those extracted copies. No validation
 report is written into the deposit. Checks establish internal integrity against the
@@ -96,9 +97,10 @@ def _flat_name(name):
             and not any(ord(c) < 32 for c in name))
 
 
-def _checksums(root):
+def _checksums(root, required=REQUIRED_METADATA, expected_digest=None):
+    raw = (root / "SHA256SUMS.txt").read_bytes()
     inventory = {}
-    for line_number, line in enumerate((root / "SHA256SUMS.txt").read_text(encoding="utf-8").splitlines(), 1):
+    for line_number, line in enumerate(raw.decode("utf-8").splitlines(), 1):
         if not line.strip():
             continue
         match = re.fullmatch(r"([0-9a-f]{64}) [ *](.+)", line)
@@ -108,8 +110,11 @@ def _checksums(root):
                  f"SHA256SUMS.txt:{line_number}: unsafe or self-referential filename {name!r}")
         _require(name not in inventory, f"SHA256SUMS.txt: repeated filename {name!r}")
         inventory[name] = digest
-    _require(REQUIRED_METADATA <= inventory.keys(),
-             f"SHA256SUMS.txt: missing required files {sorted(REQUIRED_METADATA - inventory.keys())}")
+    _require(required <= inventory.keys(),
+             f"SHA256SUMS.txt: missing required files {sorted(required - inventory.keys())}")
+    if expected_digest is not None:
+        _require(hashlib.sha256(raw).hexdigest() == expected_digest,
+                 "SHA256SUMS.txt differs from the published PMC-PaIR 2.0.0 inventory")
     actual = set()
     for path in root.iterdir():
         _require(not path.is_symlink(), f"deposit contains a symbolic link: {path.name}")
@@ -435,7 +440,7 @@ def verify_deposit(data_dir, split_file=None):
 
     Verification stops at the first malformed/inconsistent input to keep diagnostics
     bounded and avoid processing untrusted data after a failed checksum or schema check.
-    A separate split is optional. If supplied, its assignments must match regeneration
+    Unified deposits preserve exact bundled assignments. A v1 external split must match regeneration
     with seed 42 and article-group fractions 0.8/0.1/0.1, in addition to integrity checks.
     """
     root = Path(data_dir)
@@ -444,6 +449,9 @@ def verify_deposit(data_dir, split_file=None):
     try:
         _require(root.is_dir(), f"not a deposit directory: {root}")
         _require((root / "SHA256SUMS.txt").is_file(), "missing SHA256SUMS.txt")
+        if (root / "attribution.csv").exists() or (root / "article_disjoint_split.json").exists():
+            from .unified import verify
+            return verify(root, split_file, result)
         inventory = _checksums(root)
         result["counts"]["verified_top_level_files"] = len(inventory)
         result["additional_integrity_only_files"] = sorted(
@@ -474,7 +482,7 @@ def verify_deposit(data_dir, split_file=None):
 
 def add_arguments(parser):
     parser.add_argument("--data-dir", required=True, type=Path, help="Directory containing the downloaded Zenodo files")
-    parser.add_argument("--split-file", type=Path, help="Optional split from the code repository, checked against seed-42 regeneration")
+    parser.add_argument("--split-file", type=Path, help="Check a separate split against the retained split (v1 uses seed-42 regeneration)")
     parser.add_argument("--report-file", type=Path, help="New JSON report outside the data directory; existing files are never overwritten")
     return parser
 

@@ -2,7 +2,7 @@
 split step, scripts/generate_splits.py and the benchmark image_splits.json.
 
 With PMC_PAIR_RELEASE_PAIRS set to the released image_pairs.json, the benchmark split is
-also regenerated from the released pairs and compared image by image.
+checked for exact coverage and article-disjointness without regeneration.
 """
 
 from __future__ import annotations
@@ -160,8 +160,23 @@ def test_split_step_uses_and_checks_a_split_file(tmp_path):
         splits.make_split(make_config(tmp_path / "d", existing_split=str(altered), expected_sha256=None))
 
 
+@pytest.mark.parametrize("set_expected", [True, False])
+def test_retained_assignments_skip_draw_and_record_no_seed(tmp_path, monkeypatch, set_expected):
+    path = tmp_path / "retained.json"
+    ads.write_split(ads.generate_split(IMAGES, PAIRS, 17, SMALL), path)
+    fingerprint = ads.sha256_file(path)
+    monkeypatch.setattr("pmc_pair.config.PUBLISHED_SPLIT_SHA256", fingerprint)
+    monkeypatch.setattr(splits, "regenerate", lambda *_: pytest.fail("unexpected custom draw"))
+    cfg = make_config(tmp_path / "run", existing_split=str(path), expected_sha256=fingerprint if set_expected else None)
+    stats = splits.make_split(cfg)
+    assert stats["retained_assignments"] and stats["split_sha256"] == fingerprint
+    assert stats["seed"] is None and stats["fractions"] is None
+    assert stats["identical_to_regenerated"] is None
+
+
 def run_script(*args):
-    return subprocess.run([sys.executable, "-I", str(SCRIPT), *map(str, args)],
+    # The retained and custom paths must work without site packages, including PyYAML.
+    return subprocess.run([sys.executable, "-I", "-B", "-S", str(SCRIPT), *map(str, args)],
                           capture_output=True, text=True, cwd=REPOSITORY)
 
 
@@ -178,6 +193,12 @@ def test_generate_splits_script(tmp_path):
     assert summary["passed"] and summary["comparison"]["identical"] and summary["comparison"]["byte_identical"]
     assert summary["totals"]["groups"] == 8 and set(summary["integrity"].values()) == {0}
     assert (tmp_path / "out.json").read_bytes() == expected.read_bytes()
+
+    custom = run_script("--pairs", pairs_file, "--expected", "none", *fractions)
+    assert custom.returncode == 0, custom.stderr
+    drawn = json.loads(custom.stdout)
+    assert drawn["seed"] == 42 and drawn["fractions"] == SMALL
+    assert drawn["comparison"] is None and drawn["regenerated_sha256"] == ads.sha256_file(expected)
 
     again = run_script("--pairs", pairs_file, "--expected", expected, "--output", tmp_path / "out.json", *fractions)
     assert again.returncode != 0 and "Refusing to overwrite" in again.stderr
@@ -213,15 +234,78 @@ def test_published_split_file():
     assert ads.integrity_counts(split, split, [])["source_articles_across_partitions"] == 0
 
 
+def test_bundled_taxonomy_matches_v2():
+    path = REPOSITORY / "label_taxonomy.json"
+    assert ads.sha256_file(path) == "25f0c352e79407ef8f10daa71a1294b02c9189efa05969b53d8737052b345504"
+    taxonomy = json.loads(path.read_bytes())
+    assert taxonomy["expected_unique_images"] == len(ads.read_split(PUBLISHED)) == 86623
+    assert {k: len(v) for k, v in taxonomy["categories"].items()} == {
+        "anatomy": 20, "diagnosis": 40, "modality": 12}
+
+
 @pytest.mark.skipif(not os.environ.get("PMC_PAIR_RELEASE_PAIRS"),
                     reason="set PMC_PAIR_RELEASE_PAIRS to the released image_pairs.json")
-def test_published_split_regenerates_from_released_pairs():
+def test_published_split_matches_retained_graph():
     pairs = ads.read_pairs(os.environ["PMC_PAIR_RELEASE_PAIRS"])
+    from pmc_pair.unified import PAIR_DIGEST, digest
+    assert digest("|".join(p) for p in pairs) == PAIR_DIGEST
     image_ids = sorted({image_id for pair in pairs for image_id in pair})
-    split = ads.generate_split(image_ids, pairs)
-    assert ads.split_to_bytes(split) == PUBLISHED.read_bytes()
+    split = ads.read_split(PUBLISHED)
+    assert set(split) == set(image_ids)
+    assert not ads.split_problems(split, image_ids, pairs)
+    assert ads.sha256_file(PUBLISHED) == PUBLISHED_SPLIT_SHA256
     stats = ads.split_statistics(split, pairs)
-    assert stats["totals"]["groups"] == 13338 and stats["totals"]["images"] == len(image_ids)
+    assert stats["totals"]["groups"] == 13312 and stats["totals"]["images"] == len(image_ids)
     assert {name: (values["images"], values["pairs"]) for name, values in stats["partitions"].items()} == {
-        "train": (70552, 70262), "val": (8245, 8034), "test": (8096, 7848)}
+        "train": (70312, 69981), "val": (8233, 8020), "test": (8078, 7827)}
     assert set(ads.integrity_counts(split, image_ids, pairs).values()) == {0}
+
+
+@pytest.mark.skipif(not os.environ.get("PMC_PAIR_RELEASE_PAIRS"), reason="needs unified pair file")
+def test_bundled_map_cli_does_not_shuffle():
+    run = run_script("--pairs", os.environ["PMC_PAIR_RELEASE_PAIRS"])
+    assert run.returncode == 0, run.stderr
+    report = json.loads(run.stdout)
+    assert report["passed"] and report["comparison"]["byte_identical"]
+    assert report["seed"] is None and report["split_sha256"] == PUBLISHED_SPLIT_SHA256
+    assert report["fractions"] is None and report["pairs_file"]["pair_ids_sha256"] == ads.PAIR_DIGEST
+
+
+@pytest.mark.skipif(not os.environ.get("PMC_PAIR_RELEASE_PAIRS"), reason="needs unified pair file")
+def test_bundled_map_cli_rejects_reordered_pairs(tmp_path):
+    pairs = ads.read_pairs(os.environ["PMC_PAIR_RELEASE_PAIRS"])
+    pairs[0], pairs[1] = pairs[1], pairs[0]
+    changed = tmp_path / "reordered.json"
+    changed.write_text(json.dumps(pairs), encoding="utf-8")
+    failure_report = tmp_path / "failure.json"
+    run = run_script("--pairs", changed, "--report", failure_report)
+    assert run.returncode == 1
+    report = json.loads(run.stdout)
+    assert json.loads(failure_report.read_bytes()) == report
+    assert not report["passed"] and "Ordered pair IDs differ" in report["problems"][0]
+
+
+def test_frozen_export_check_survives_disabled_custom_regeneration(tmp_path, monkeypatch):
+    from pmc_pair.checks import check_release
+    from pmc_pair.io_utils import write_json
+
+    ids = ["1_1_1", "2_1_1"]
+    split_file = tmp_path / "image_splits.json"
+    ads.write_split(dict.fromkeys(ids, "train"), split_file)
+    fingerprint = ads.sha256_file(split_file)
+    monkeypatch.setattr("pmc_pair.config.PUBLISHED_SPLIT_SHA256", fingerprint)
+    settings = dict(retained_file=True, expected_sha256=fingerprint, verify_regeneration=False)
+    write_json([dict(pair_id=ids, modality="CT", anatomy="brain", diagnosis="mass",
+                     captions=[dict(image_id=i, caption="Head CT") for i in ids])], tmp_path / "image_pairs.json")
+    write_json([dict(citing_case="PMC2", cited_case="PMC1", extracted_citation="", citation_reason="Example")],
+               tmp_path / "case_pair_citations.json")
+    (tmp_path / "label_taxonomy.json").write_bytes((REPOSITORY / "label_taxonomy.json").read_bytes())
+    labels = dict(modality=["ct"], anatomy=["brain_intracranial"], diagnosis=["mass_or_lesion"])
+    write_jsonl([dict(image_id=i, labels=labels) for i in ids], tmp_path / "image_labels.jsonl")
+    report = check_release(tmp_path, split_settings=settings)
+    assert report["passed"], report["problems"]
+    assert report["retained_split_checked"] and not report["split_regeneration_checked"]
+    # The map is still article-disjoint but the entire group has moved.
+    ads.write_split(dict.fromkeys(ids, "test"), split_file, overwrite=True)
+    report = check_release(tmp_path, split_settings=settings)
+    assert not report["passed"] and "split: retained split fingerprint mismatch" in report["problems"]

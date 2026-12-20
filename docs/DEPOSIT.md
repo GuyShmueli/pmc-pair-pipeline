@@ -1,141 +1,65 @@
-# Checking and repackaging the Zenodo deposit
+# Verify or reconstruct a PMC-PaIR deposit
 
-The dataset deposit, *PMC-PaIR: Clinically similar medical image pairs from PubMed Central
-case reports*, can be checked using only its downloaded files and this repository. These
-commands do not run CHIPA or change the annotations.
+Use [the 19 files from Zenodo 2.0.0](https://doi.org/10.5281/zenodo.25449144) together. See [download and extraction](../README.md#download-and-extraction) and [post-annotation curation](CURATION.md). Both verification and repackaging run locally on a CPU without CHIPA, OCR or model calls.
 
-The dataset's DOI is 10.5281/zenodo.23439169. The record has not been published yet, so
-the DOI does not resolve.
+## Complete layout
 
-## Downloaded files
+Each of the 85,828 positive pairs connects two retained image IDs. The 86,623 images have matching UTF-8 captions and come from 55,862 articles. The 7,827 test pairs cover all 8,078 test queries. Build retrieval inputs from retained pairs only. The four training exclusions for negative sampling leave the evaluation set unchanged.
 
-Download all files from the same dataset record into one new directory. Check the
-download before extraction. The checker also permits extracted `images/` and `captions/`
-directories, but checks the archived contents, not those loose copies. Keep reports and
-other working files outside the download directory. The expected layout is:
+| File | Role in the download |
+|---|---|
+| `image_pairs.json` | Each record contains `pair_id`, `modality`, `anatomy` and `diagnosis`. The two IDs retain annotation order. Positive relationships are symmetric. |
+| `image_labels.jsonl` | 316,978 image-level label assignments supported by the retained pairs and captions. |
+| `label_taxonomy.json` | Categories, aliases and [mapping rules](LABEL_RULES.md). Byte-identical to the copy in this repository. |
+| `article_disjoint_split.json` | Training, validation and test assignments. Byte-identical to this repository's [image_splits.json](../image_splits.json). |
+| `case_pairs.csv` | 48,186 case relationships, original case roles, annotation IDs, citation directions and reference availability. |
+| `case_pair_references.csv` | 47,828 references from 31,992 distinct citing articles. The 196 populated `reference_id` values identify bibliography entries. We omit citation passages and intermediate questions and answers. |
+| `attribution.csv` | Image and caption credits, source terms and notices for every image ID. |
+| `attribution_articles.csv` | Publication metadata and available bylines for the parent articles. |
+| `contribution_credits.csv` | Additional credits for individual contributions, including panels. |
+| `descriptor_credits.csv` | Credits for specific wording in pair descriptions. |
+| `file_manifest.csv` | Archive name, member paths, sizes, hashes and source for each image and caption. |
+| `images_captions_001.zip` through `images_captions_004.zip` | Four archives sharing the paths `images/ID.jpg` and `captions/ID.txt`. |
+| `README.txt` and `LICENSE.md` | Usage, citation, collection terms and [source-credit instructions](../LICENSING.md). |
+| `release_summary.json` | Version, DOI, file inventory statistics and counts by partition. |
+| `SHA256SUMS.txt` | SHA-256 for the other 18 files. |
 
-```text
-zenodo-download/
-  image_pairs.json
-  image_labels.jsonl
-  label_taxonomy.json
-  case_pair_citations_eligible.json
-  images_captions_001.zip
-  images_captions_002.zip
-  images_captions_003.zip
-  images_captions_004.zip
-  file_manifest.csv
-  included_image_ids.txt
-  withheld_image_ids.txt
-  withheld.csv
-  licenses.csv
-  pair_availability.csv
-  release_summary.json
-  README.txt
-  LICENSE.txt
-  SHA256SUMS.txt
-```
+### Source identifiers
 
-The split is supplied with the code as `image_splits.json`. It is not a required file
-in the dataset download. The `pmc-pair-retrieval` repository supplies the same assignments
-in `data/article_disjoint_split.json`.
+Join the article and image tables on `pmcid`. The optional `article_credit_note` records additional publication-level context. A blank `pmid` is valid only for PMC10589024 and PMC5040568. Both records include the DOI as reported by the source and a canonical PMC link. Use the PMC link for PMC5040568 because the reported DOI had no resolver record at verification. Their `pmid_source` entries document the absence of a matching identifier. Do not infer a PubMed identifier from an older XML file. Corresponding citation references carry the same blank field.
 
-## Verify the downloaded release
+## CPU verification
 
-After installing the pipeline's dependencies, run from the repository root:
+Run from this checkout after [installation](../README.md#installation). Set `DATA` to the directory containing the download, without a trailing slash. Extraction is optional for verification. The verifier checks `SHA256SUMS.txt` against the published SHA-256 `f7a54da9f3403ce2431b22bdc844a1c036d1cb7cf17acd9bbd868ef21a14876a` before using its entries.
 
 ```bash
-python -m pmc_pair verify-deposit --data-dir /path/to/zenodo-download
+python -m pmc_pair verify-deposit --data-dir "$DATA" --split-file image_splits.json --report-file "$DATA-verification.json"
 ```
 
-The checker reads all four ZIPs directly, without extracting them. It checks:
+Choose a new report path outside the download. A successful report has `passed: true`, version `2.0.0`, DOI `10.5281/zenodo.25449144`, 18 checksummed files plus the checksum list, and 173,246 verified ZIP members. A failed check returns a nonzero exit code. Restore any changed file from the same release. Regenerating a local checksum list after changing a file will fail the published checksum check.
 
-- the deposited file inventory and SHA-256 checksums against `SHA256SUMS.txt`;
-- each archived image and caption against the filename, size and hash recorded in
-  `file_manifest.csv`;
-- agreement between archive contents and the included image identifiers, with withheld
-  images excluded;
-- consistency of pairs, captions, citation records, labels, taxonomy, licensing and
-  availability records, and the release counts;
-- the labels, recomputed from the pair descriptions, the taxonomy and, for
-  `nuclear_medicine`, the archived captions ([LABEL_RULES.md](LABEL_RULES.md#nuclear-medicine-from-captions)).
-  Withheld images have no caption in the deposit, so for them the caption rule is not
-  checked (`caption_rule_unchecked_images` in the report counts those that carry the
-  category without a pair that gives it).
+The verifier checks member paths, CRCs, sizes, SHA-256 values, pair order, endpoint coverage, source credits, citation direction, stated licences and the split. It compares labels against the retained descriptions and archived captions, including the nuclear medicine rule. Extracted copies are outside this check. Repackaging checks the loose files against `file_manifest.csv`. Technical verification cannot establish legal clearance or clinical validity.
 
-`SHA256SUMS.txt` must list every deposited file except itself, including the taxonomy and
-citation records. A failed check should be resolved with the matching release files or
-corrected release metadata before use.
-
-To include the repository's split in the checks and write a report:
+To check the graph and partition without installing third-party packages, run the following command from this checkout.
 
 ```bash
-python -m pmc_pair verify-deposit \
-  --data-dir /path/to/zenodo-download \
-  --split-file image_splits.json \
-  --report-file /path/to/reports/deposit-check.json
+python scripts/generate_splits.py --pairs "$DATA/image_pairs.json" --expected "$DATA/article_disjoint_split.json"
 ```
 
-The report path must be outside the downloaded directory and must not already exist.
-Its parent directory must already exist. Verification leaves the downloaded files
-unchanged. No model downloads, API calls, image inference or GPU are needed.
+This checks the ordered pair IDs, retained assignments and article boundaries. It does not read the images or validate the descriptions. Use the complete deposit verifier for those checks.
 
-A passing check establishes consistency of this deposit. It does not regenerate the
-citation, annotation or licensing decisions.
+## Deterministic repackaging
 
-## Repackage from image and caption files
-
-To obtain the exact deposited ZIPs, download them from the dataset record. To build
-new ZIPs from loose files, supply the deposit metadata and the image and caption
-locations explicitly:
+Start with the [verified, extracted download](../README.md#download-and-extraction). Keep the original metadata and checksum list unchanged. The original ZIPs can stay in the directory or be removed from the input copy. The packager reads the loose files selected by the manifest and ignores extra loose files. Use a new output directory outside the inputs with about 9 GB of free space.
 
 ```bash
-python -m pmc_pair package-deposit \
-  --images-dir /path/to/images \
-  --captions-dir /path/to/captions \
-  --metadata-dir /path/to/deposit-metadata \
-  --output-dir /path/to/new-deposit
+python -m pmc_pair package-deposit --images-dir "$DATA/images" --captions-dir "$DATA/captions" --metadata-dir "$DATA" --output-dir "$DATA-repacked"
 ```
 
-`--images-dir` contains `<image_id>.jpg` files and `--captions-dir` contains
-`<image_id>.txt` files. Both must provide the files selected by the manifest.
-Images alone are insufficient because captions are also part of the release. The
-metadata directory supplies the non-ZIP files listed above. Its `SHA256SUMS.txt`
-must cover all metadata files and keep the checksum entries of the deposited ZIPs,
-consistent with `release_summary.json`, even when those ZIPs are absent. Existing ZIPs in
-that directory are ignored when rebuilding.
+For version 2.0.0 we order each archive by image ID, put the JPEG before its caption and use fixed timestamps, POSIX file modes and uncompressed ZIP members. The packager preserves the original metadata bytes and verifies the rebuilt files against the published checksums before moving the result into place. Existing outputs are never overwritten.
 
-The metadata directory may also contain `images/` and `captions/` when those are exactly
-the directories supplied through `--images-dir` and `--captions-dir`. Other working
-directories should be kept outside it. Extra loose images or captions are not selected
-unless they occur in the manifest.
+## Historical data and new construction runs
 
-No path component of these directories may be a symbolic link.
+The same commands recognize the [original v1 layout](https://doi.org/10.5281/zenodo.23439169). Its annotation and distribution populations differed. Historical verification checks consistency with the supplied inventory. A v1 repack can change archive encoding while retaining the member bytes. Use matching historical files for that workflow. The [v1 licensing note](../LICENSING.md#historical-data) explains why a successful file check cannot establish permission to reuse those files.
 
-The output directory must not already exist, its parent must already exist, and it
-must be separate from the input directories. The command checks the selected image
-and caption contents against the manifest, packages those files, and regenerates
-archive metadata and the checksum list. It verifies the staged deposit before moving
-it into the output directory. Source files are not modified, and withheld images are
-not distributed. You can repeat `verify-deposit` on the output before uploading it as
-a new deposit.
-
-Repacking preserves image and caption contents. The ZIP bytes and their checksums can
-differ from those of the deposited archives because archive metadata or compression
-can differ. Use the regenerated summary and checksum list together with the rebuilt
-archives.
-
-## Relationship to the other commands
-
-`export` and `check` operate on the output of a pipeline run, whose format is
-specified in [OUTPUTS.md](OUTPUTS.md). That format includes `MANIFEST.json`,
-`CHECKS.json`, `case_pair_citations.json`, `image_splits.json` and
-`images_part_NNN.zip`. Those commands are strict about their own layout.
-
-`verify-deposit` and `package-deposit` operate on the Zenodo layout shown here.
-
-The Zenodo archives contain 86,825 images. The annotation files list 86,893 image
-identifiers, including 68 whose image files are withheld. For training and image
-evaluation on the available images, follow the `pmc-pair-retrieval` instructions for
-`--allow-missing-images`. Its saved-result reporting commands do not require the
-withheld image files.
+The [construction export](OUTPUTS.md) contains intermediate fields and lacks the reviewed release inventory. Creating a new edition requires its own eligibility and credit decisions, references, label support, frozen partitions and published checksums. Neither repackaging nor a seeded split can convert v1 into v2.

@@ -1,7 +1,6 @@
 # Method implementation
 
-How each step of the pipeline is implemented, with its default parameters
-(`config.example.yaml`). All case pairs of a run are processed with one configuration.
+We describe the CHIPA construction stages and their defaults in `config.example.yaml`. Each run uses one configuration for all case pairs. For the decisions that determined the contents of dataset version 2.0.0, see [post-annotation curation](CURATION.md).
 
 ## 1. Data source and case selection (`cases.py`, step `select-cases`)
 
@@ -132,43 +131,17 @@ share, the rule of `nuclear_medicine` is also applied to the caption of every im
 image whose caption names nuclear-medicine imaging (the abbreviation PET only in
 capitals) receives `nuclear_medicine` as well.
 
-## 8. Partitions (`article_disjoint_split.py`, `splits.py`, step `split`)
+## 8. Partitions
 
-- **Groups:** images are nodes and image pairs are edges. Connected components that
-  contain images of the same source article are merged, transitively, into article groups.
-  The source article of an image is the PMC number at the start of its identifier.
-- **Assignment:** the groups are sorted by their smallest image identifier (string order),
-  shuffled with `random.Random(split.seed)` (42; a non-negative integer) and assigned whole,
-  by group count
-  (`split.fractions`: 0.8 / 0.1 / 0.1). The first `int(0.8 * N)` groups go to train, the
-  next `int(0.1 * N)` to val and the rest to test, where N is the number of groups.
-  Pairs and article links only decide which images stay together; they add no pairs.
-- **Benchmark split:** `paths.existing_split` defaults to `image_splits.json` of this
-  repository, the benchmark split. The step checks:
-  - its SHA-256 (`split.expected_sha256`);
-  - that it covers exactly the paired images, with no source article and no pair across
-    partitions;
-  - that it equals, image by image, the split regenerated from the pairs
-    (`split.verify_regeneration`).
+The unified benchmark retains the original split assignment for every surviving image. The default pipeline checks the pinned SHA-256, full endpoint coverage, valid assignments and disjoint articles and pairs. No shuffle is performed. A construction run on a different population can request a custom split by setting `paths.existing_split` to `null`. Custom runs form connected components of the positive graph, join components sharing an article and assign whole groups after a seeded shuffle. A fresh draw on the smaller graph would change assignments.
 
-  With `paths.existing_split: null` the step draws the split for the pairs of the run.
-  `scripts/generate_splits.py` regenerates the split from a release's `image_pairs.json`
-  and compares it with the packaged file, using only the standard library.
-- **Statistics:** images, pairs, article groups, components and source articles per
-  partition, and the integrity counts, in `<work_dir>/split/stats.json` and `MANIFEST.json`.
-  Warnings are recorded there for an empty partition and when `split.verify_regeneration`
-  is off.
+For a custom draw, `article_disjoint_split.py` sorts groups by smallest image ID in string order and shuffles with `random.Random(split.seed)`. The default seed is 42. For *N* groups the first `int(0.8 * N)` go to training, the next `int(0.1 * N)` to validation and the rest to test. Override these proportions with `split.fractions`. The setting `split.verify_regeneration` controls comparison against a custom draw. The published assignments use their fingerprint.
 
-## 9. Release (`export.py`, `checks.py`, step `export`)
+The split stage records partition totals and integrity checks in `<work_dir>/split/stats.json`. Retained assignments have null seed and fraction fields. In the construction export, `CHECKS.json` identifies whether the checks verified retained assignments or a custom draw.
 
-The files and their fields are described in `OUTPUTS.md`. `image_splits.json` is written
-with sorted keys and a 2-space indent, so a release made with the benchmark split contains
-it byte for byte. The release checks repeat the coverage, integrity and regeneration checks
-of section 8 on the released pairs (the SHA-256 check concerns the input file only), and
-`CHECKS.json` records whether the regeneration check ran. The images are stored as
-`images/<image_id>.jpg` in `images_part_NNN.zip`, 10,000 per archive, with fixed entry
-timestamps so that the same images give the same archives. The release is written only
-when all model outputs match the current inputs and all checks pass.
+## 9. Construction export and public packaging
+
+The [construction export](OUTPUTS.md) includes fields used during annotation. We curated the historical annotations, kept the original four fields of surviving pairs and recomputed image-level labels from the surviving evidence. We packaged captions separately and replaced citation passages with bibliographic references. [Post-annotation curation](CURATION.md) gives the selection counts and overlap rules. The [deposit guide](DEPOSIT.md) explains how to check the public format and rebuild its ZIP archives from verified files.
 
 ## 10. Reproducibility
 

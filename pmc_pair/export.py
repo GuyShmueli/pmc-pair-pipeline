@@ -130,7 +130,7 @@ def export_release(cfg):
         copy_images(cfg, staging, image_ids, figures)
 
     checks = check_release(staging, names, expect_images=cfg["release"]["copy_images"],
-                           split_settings=cfg["split"] if cfg["split"].get("verify_regeneration", True) else None)
+                           split_settings=dict(cfg["split"], retained_file=bool(cfg["paths"].get("existing_split"))))
     write_json(checks, staging / "CHECKS.json")
     write_json(build_manifest(cfg, staging, pairs, image_ids, citation_records, checks), staging / "MANIFEST.json")
     if not checks["passed"]:

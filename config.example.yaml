@@ -19,9 +19,9 @@ paths:
   # of this repository; set a path here only to use another file.
   # label_rules: path/to/label_taxonomy.json
   # Split file (image_id -> train/val/test) to use instead of drawing one. Default:
-  # image_splits.json of this repository, the article-disjoint benchmark split, which is
-  # checked against split.expected_sha256 and must equal the split regenerated from the
-  # pairs. Set to null to draw a split for a different set of pairs.
+  # image_splits.json of this repository. The benchmark retains the historical
+  # assignments and checks their SHA-256, endpoint coverage and article boundaries.
+  # Set to null to draw a custom split for a different set of pairs.
   # existing_split: path/to/image_splits.json
 
 workers: 4                       # processes for image screening and article parsing
@@ -67,14 +67,14 @@ llm:
     max_bytes_per_file: 190000000
 
 split:                           # article-disjoint split (pmc_pair/article_disjoint_split.py)
-  # Connected components that share a source article are merged into groups; the groups,
-  # sorted by smallest image ID (string order), are shuffled with random.Random(seed) and
-  # assigned whole: int(0.8 * N) to train, int(0.1 * N) to val, the rest to test.
+  # Only custom draws use the seed and fractions. Connected components that share
+  # a source article are merged into groups, sorted by smallest image ID, shuffled
+  # with random.Random(seed) and assigned whole to train, validation or test.
   seed: 42                       # a non-negative integer
   fractions: {train: 0.8, val: 0.1, test: 0.1}   # share of article groups per partition
   # SHA-256 required of paths.existing_split (null: not checked). This is the benchmark split file.
-  expected_sha256: b0b7be4be1597fa4e557fa4c5a51d0148361c2f253a604cf3df4a95a277c30eb
-  verify_regeneration: true      # paths.existing_split must equal the regenerated split
+  expected_sha256: 921c3ec57fc5f1ab550d896c6f700fb96447b91f585eb8b7b44965114992e629
+  verify_regeneration: true       # applies to custom assignments only. The published split is pinned
 
 release:
   file_names:

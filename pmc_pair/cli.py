@@ -12,7 +12,7 @@ Steps in order (each one reads the outputs of the previous ones from the work di
                     question-generation, answer-generation, pair-selection
   finalize-pairs    validate the proposed image pairs
   label-images      image-level labels from the pair descriptions (nuclear medicine also from captions)
-  split             article-disjoint train / val / test (the benchmark split, or drawn with seed 42)
+  split             use retained article-disjoint partitions or draw a custom split
   export            release files + checks + MANIFEST.json
 
   run-all           all steps in order, using cached model responses only (never calls the API)
@@ -51,7 +51,7 @@ STEP_HELP = {
     "prepare-pairs": "check case pairs and gather the model inputs",
     "finalize-pairs": "validate the proposed image pairs",
     "label-images": "image-level labels from the pair descriptions (nuclear medicine also from captions)",
-    "split": "article-disjoint train / val / test (benchmark split or seed 42)",
+    "split": "use pinned benchmark assignments or generate a custom split",
     "export": "write release files, checks and MANIFEST.json",
 }
 BEFORE_LLM = [("select-cases", select_cases), ("download", download_articles),
@@ -166,7 +166,7 @@ def main(argv=None):
     if args.command == "check":
         result = check_release(args.release_dir or cfg["paths"]["release_dir"], cfg["release"]["file_names"],
                                expect_images=bool(cfg["release"]["copy_images"]) and not args.release_dir,
-                               split_settings=cfg["split"] if cfg["split"].get("verify_regeneration", True) else None)
+                               split_settings=dict(cfg["split"], retained_file=bool(cfg["paths"].get("existing_split"))))
         print(json.dumps(result, indent=2))
         return 0 if result["passed"] else 1
     if args.command == "status":

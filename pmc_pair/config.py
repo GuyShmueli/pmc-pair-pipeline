@@ -10,11 +10,9 @@ import copy
 from datetime import datetime
 from pathlib import Path
 
-import yaml
-
 REPOSITORY_DIR = Path(__file__).resolve().parents[1]
 # SHA-256 of image_splits.json of this repository (the article-disjoint benchmark split; also in SHA256SUMS)
-PUBLISHED_SPLIT_SHA256 = "b0b7be4be1597fa4e557fa4c5a51d0148361c2f253a604cf3df4a95a277c30eb"
+PUBLISHED_SPLIT_SHA256 = "921c3ec57fc5f1ab550d896c6f700fb96447b91f585eb8b7b44965114992e629"
 
 # Built-in defaults; config.example.yaml lists the same values with short explanations.
 DEFAULT_CONFIG = {
@@ -71,11 +69,11 @@ DEFAULT_CONFIG = {
             "max_bytes_per_file": 190000000,
         },
     },
-    "split": {  # article-disjoint split, see article_disjoint_split.py
+    "split": {  # pinned assignments take precedence over the custom seed and fractions
         "seed": 42,  # random.Random(seed) shuffles the article groups
         "fractions": {"train": 0.8, "val": 0.1, "test": 0.1},  # share of article groups per partition
         "expected_sha256": PUBLISHED_SPLIT_SHA256,  # required SHA-256 of paths.existing_split (null: not checked)
-        "verify_regeneration": True,  # paths.existing_split must equal the split regenerated from the pairs
+        "verify_regeneration": True,  # for custom splits only. The published file has its own digest
     },
     "release": {
         "file_names": {
@@ -105,6 +103,9 @@ def _merge(defaults, overrides):
 
 
 def load_config(config_path):
+    # The standalone split verifier imports the checksum without reading YAML.
+    import yaml
+
     config_path = Path(config_path).resolve()
     with open(config_path, "r", encoding="utf-8") as f:
         user_config = yaml.safe_load(f) or {}

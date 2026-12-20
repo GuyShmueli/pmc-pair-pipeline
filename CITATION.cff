@@ -1,12 +1,13 @@
 cff-version: "1.2.0"
 message: >-
-  Please cite the PMC-PaIR Data Descriptor, the PMC-PaIR dataset, this software
-  and PMC-Patients, as listed under references. The code, documentation,
-  configuration, prompts, examples and tests are released under the MIT license,
-  and the data files under CC BY 4.0. LICENSING.md lists the paths of each class.
+  Please cite the software, the dataset version used, the accompanying
+  preprint and PMC-Patients. The MIT licence covers the software. CC BY-NC-SA
+  4.0 covers our rights in the collection and original annotations. See
+  LICENSING.md for source attribution and the scope of each licence.
 title: "PMC-PaIR dataset construction pipeline"
 type: software
-version: "1.0.2"
+repository-code: "https://github.com/GuyShmueli/pmc-pair-pipeline"
+version: "1.1.0"
 license: MIT
 authors:
   - family-names: Shmueli
@@ -28,11 +29,16 @@ references:
         given-names: Guy
       - family-names: Hope
         given-names: Tom
-    # Reserved DOI: it resolves once the dataset record is published (README.md, Release status).
-    doi: "10.5281/zenodo.23439169"
+    version: "2.0.0"
+    year: 2026
+    license: CC-BY-NC-SA-4.0
+    doi: "10.5281/zenodo.25449144"
   - type: article
     title: >-
-      A dataset of clinically similar image pairs from citation-linked case reports for medical image retrieval
+      A dataset of clinically similar image pairs from citation-linked case
+      reports for medical image retrieval
+    doi: "10.48550/arXiv.2611.31465"
+    year: 2026
     authors:
       - family-names: Shmueli
         given-names: Guy
