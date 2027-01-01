@@ -30,3 +30,15 @@ With authorized inputs use Python 3.11 and NumPy 2.1.2 and pass `--counts` with 
 * `output_tokens` contains the two whole-experiment totals in Q1, Q4 order.
 
 The public summary supports arithmetic checks. Rebuilding the intervals requires the controlled counts. Re-running the prediction or clinical review workflows is outside the scope of this archive.
+
+## Manual review and the single-run comparison
+
+```bash
+python validation/review.py
+```
+
+* The manual-review figure uses 163 consensus pairs and 320 images. It shows marginal two-sided 95% Clopper–Pearson intervals for three grades on each axis. Any rejected attribute makes the overall grade No. Otherwise the diagnosis grade determines the overall grade. The image totals reflect this same rule.
+* The blinded assessment of 172 released pairs is a separate sample. With 8 and 6 rejections and 160 agreements, the pooled rejection fraction is 14/344. The binary AC1 chance term is twice that fraction times its complement. Estimating rejected pairs across v1 further requires the sampling and rejection counts by annotation run. `weighted_counts` takes the population, sample size, and counts rejected by exactly one and by both radiologists per stratum. For an interval, resample pairs within each run, keeping both assessments together. Marginal totals alone cannot determine the weighted interval.
+* For the single-run comparison, counts are **inferred from the rounded table**. Each proposed-pair total with its three precisions gives compatible integer counts. Within each block, dividing those counts by common rater-specific reference totals reproduces the displayed relative recalls. The reference totals count distinct accepted pairs in the pool of proposals for that block. They differ between the 150- and 100-case blocks. Compare workflows only within a block. Differences are computed before rounding, so the radiologist's comparison with the full-text baseline gives 100 × (91 − 36) / 148 = 37.2 percentage points. Recovering the paired uncertainty requires the original case groups and overlapping proposals.
+
+These calculations check the aggregate results. Individual assessments, case keys, and the single-run proposal lists are excluded. No annotation or inference call is made.

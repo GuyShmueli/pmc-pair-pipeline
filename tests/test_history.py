@@ -70,3 +70,27 @@ def test_validation_aggregates():
     assert "110.15" in report and "33.67" in report
     assert "+10.15" in report and "[2.22, 17.65]" in report
     assert "+12.36" in report and "reduction 83%" in report
+
+
+def test_review_proportions_and_table():
+    from validation.review import figure, workflows
+    cells = list(figure())
+    assert len(cells) == 24 and str(cells[-1][5]) == "6.3"
+    assert cells[8][3] == 0 and cells[8][6] == 0
+    rows = list(workflows())
+    assert len(rows) == 10
+    assert list(map(str, rows[0][3:])) == ["85.8", "87.7", "93.4", "61.5", "57.4", "55.0"]
+    assert list(map(str, rows[-1][3:])) == ["60.4", "74.4", "83.5", "85.3", "89.7", "88.4"]
+
+
+def test_paired_review_statistics():
+    from validation.review import agreement, weighted_counts
+    assert agreement(172, 8, 6, 160) == pytest.approx(.9243235315685268)
+    assert agreement(10, 0, 0, 10) == 1
+    with pytest.raises(ValueError):
+        agreement(172, 8, 6, 161)
+    with pytest.raises(ValueError):
+        agreement(10, 2, 9, 10)
+    assert weighted_counts([(100, 10, 4, 1), (40, 8, 2, 2)]) == (45, 20)
+    with pytest.raises(ValueError):
+        weighted_counts([(10, 5, 2, 5)])
