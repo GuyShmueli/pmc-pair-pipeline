@@ -1,5 +1,7 @@
 """Recalculate figure intervals, binary agreement and workflow rates from aggregates."""
+from collections import Counter
 from decimal import Decimal, ROUND_HALF_UP
+from fractions import Fraction
 
 if __package__:
     from .proportions import exact
@@ -49,6 +51,11 @@ def agreement(n, first, second, equal):
     return (equal / n - chance) / (1 - chance)
 
 
+# Original and updated annotation runs. Each tuple gives the v1 population,
+# sample size and number of sampled pairs rejected by exactly one or both readers.
+RELEASE_STRATA = ((24424, 66, 8, 0), (61720, 106, 4, 1))
+
+
 def weighted_counts(strata):
     """Estimate counts from (population, sample, one rejection, two rejections) by run."""
     mean = joint = 0.0
@@ -58,6 +65,54 @@ def weighted_counts(strata):
         mean += population * (one + 2 * two) / (2 * sampled)
         joint += population * two / sampled
     return mean, joint
+
+
+def _score_frequencies(n, one, both, joint):
+    """Count ordered bootstrap samples by total score using polynomial multiplication."""
+    outcomes = (n - both, both) if joint else (n - one - both, one, both)
+    counts = [1]
+    for _ in range(n):
+        expanded = [0] * (len(counts) + len(outcomes) - 1)
+        for score, ways in enumerate(counts):
+            for increase, frequency in enumerate(outcomes):
+                expanded[score + increase] += ways * frequency
+        counts = expanded
+    return {score: ways for score, ways in enumerate(counts) if ways}
+
+
+def weighted_intervals(strata=RELEASE_STRATA, *, joint=False):
+    """Return exact 2.5th and 97.5th percentiles of the empirical stratified bootstrap.
+
+    This small-sample calculation pairs the readers on each draw. It uses the
+    full discrete distribution, independent of a finite Monte Carlo seed.
+    """
+    strata = tuple(strata)
+    if not strata or any(type(v) is not int for row in strata for v in row):
+        raise ValueError("Expected integer population and sample counts")
+    weighted_counts(strata)  # Validate counts and denominators before resampling.
+    ways = {Fraction(0): 1}
+    total = 1
+    for population, sampled, one, both in strata:
+        scale = Fraction(population, sampled if joint else 2 * sampled)
+        frequencies = _score_frequencies(sampled, one, both, joint)
+        combined = Counter()
+        for score, count in frequencies.items():
+            contribution = score * scale
+            for previous, multiplicity in ways.items():
+                combined[previous + contribution] += count * multiplicity
+        ways = combined
+        total *= sampled ** sampled
+    if sum(ways.values()) != total:
+        raise ArithmeticError("Bootstrap mass is incomplete")
+    low = None
+    cumulative = 0
+    for estimate, count in sorted(ways.items()):
+        cumulative += count
+        if low is None and 40 * cumulative >= total:
+            low = estimate
+        if 40 * cumulative >= 39 * total:
+            return float(low), float(estimate)
+    raise ArithmeticError("Missing percentile")
 
 
 def figure():
@@ -85,6 +140,13 @@ if __name__ == "__main__":
     for unit, field, grade, k, n, rate, lo, hi in figure():
         print(f"{unit:12} {field:10} {grade:10} {k:3d}/{n:3d} {rate:5.1f} [{lo:.1f}, {hi:.1f}]")
     print(f"Rejection agreement for 172 released pairs   {percent(160, 172)}%   AC1 {agreement(172, 8, 6, 160):.4f}")
+    total_population = sum(row[0] for row in RELEASE_STRATA)
+    print("Weighted v1 estimates and full empirical bootstrap percentile limits")
+    for rule, estimate in zip(("Mean", "Joint"), weighted_counts(RELEASE_STRATA), strict=True):
+        lower, upper = weighted_intervals(joint=rule == "Joint")
+        print(f"{rule}   {estimate:,.0f} [{lower:,.0f}, {upper:,.0f}]   "
+              f"{100 * estimate / total_population:.1f}% "
+              f"[{100 * lower / total_population:.1f}%, {100 * upper / total_population:.1f}%]")
     print("Case pairs, method, proposals, precision (%) and relative recall (%) in radiologist / Opus / Astra order")
     for cases, method, proposed, *rates in workflows():
         print(f"{cases}  {method:34} {proposed:3d}", *(f"{x:5.1f}" for x in rates))

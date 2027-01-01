@@ -38,7 +38,20 @@ python validation/review.py
 ```
 
 * The manual-review figure uses 163 consensus pairs and 320 images. It shows marginal two-sided 95% Clopper–Pearson intervals for three grades on each axis. Any rejected attribute makes the overall grade No. Otherwise the diagnosis grade determines the overall grade. The image totals reflect this same rule.
-* The blinded assessment of 172 released pairs is a separate sample. With 8 and 6 rejections and 160 agreements, the pooled rejection fraction is 14/344. The binary AC1 chance term is twice that fraction times its complement. Estimating rejected pairs across v1 further requires the sampling and rejection counts by annotation run. `weighted_counts` takes the population, sample size, and counts rejected by exactly one and by both radiologists per stratum. For an interval, resample pairs within each run, keeping both assessments together. Marginal totals alone cannot determine the weighted interval.
+* The blinded assessment of 172 released pairs is a separate sample. With 8 and 6 rejections and 160 agreements, the pooled rejection fraction is 14/344. The binary AC1 chance term is twice that fraction times its complement. The weighted analysis below also uses the aggregate numbers of pairs rejected by one and by both readers within each run.
 * For the single-run comparison, counts are **inferred from the rounded table**. Each proposed-pair total with its three precisions gives compatible integer counts. Within each block, dividing those counts by common rater-specific reference totals reproduces the displayed relative recalls. The reference totals count distinct accepted pairs in the pool of proposals for that block. They differ between the 150- and 100-case blocks. Compare workflows only within a block. Differences are computed before rounding, so the radiologist's comparison with the full-text baseline gives 100 × (91 − 36) / 148 = 37.2 percentage points. Recovering the paired uncertainty requires the original case groups and overlapping proposals.
 
 These calculations check the aggregate results. Individual assessments, case keys, and the single-run proposal lists are excluded. No annotation or inference call is made.
+
+## Weighted estimates for the 172 released pairs
+
+| Annotation run | Pairs in v1 | Pairs assessed | Exactly one rejection | Both reject |
+|---|---:|---:|---:|---:|
+| Original | 24,424 | 66 | 8 | 0 |
+| Updated | 61,720 | 106 | 4 | 1 |
+
+Each draw resamples pairs with replacement within an annotation run, preserving the two readers together. The contribution of a run equals its population multiplied by the mean score of its sampled pairs. The mean-reader score is 0, 1/2 or 1. The joint score is 1 only if both reject. Sum the two contributions and divide by 86,144 for a proportion.
+
+`weighted_intervals` computes the entire empirical distribution from these counts. Within each run, raise the polynomial of score frequencies to the sample size. Each coefficient counts the ordered draws with that score total. Combine the runs using exact rational weights and take the first estimates whose cumulative probabilities reach 0.025 and 0.975. The mean-reader estimate is 3,227 pairs (3.7%, interval 1,535–5,238 or 1.8–6.1%). The joint estimate is 582 pairs (0.7%, interval 0–2.0%).
+
+These limits agree at the reported precision with the historical 5,000-resample analysis. The calculation does not depend on its unavailable random stream. A new finite simulation can differ. Exact evaluation here describes the empirical bootstrap distribution and does not imply exact coverage for the underlying population.

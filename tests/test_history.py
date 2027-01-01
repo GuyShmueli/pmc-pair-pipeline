@@ -94,3 +94,36 @@ def test_paired_review_statistics():
     assert weighted_counts([(100, 10, 4, 1), (40, 8, 2, 2)]) == (45, 20)
     with pytest.raises(ValueError):
         weighted_counts([(10, 5, 2, 5)])
+
+
+def test_weighted_release_percentiles():
+    from validation.review import RELEASE_STRATA, weighted_counts, weighted_intervals
+    assert tuple(map(round, weighted_counts(RELEASE_STRATA))) == (3227, 582)
+    assert weighted_intervals() == pytest.approx((1534.5889079473984, 5237.786163522012))
+    assert weighted_intervals(joint=True) == pytest.approx((0, 1746.7924528301887))
+
+
+def test_weighted_percentiles_against_ordered_resamples():
+    from itertools import product
+    from math import ceil
+    from validation.review import weighted_intervals
+    strata = ((17, 4, 2, 1), (31, 3, 1, 1))
+    for joint in (False, True):
+        one = 0 if joint else 0.5
+        first = [17 * sum(row) / 4 for row in product((0, one, one, 1), repeat=4)]
+        second = [31 * sum(row) / 3 for row in product((0, one, 1), repeat=3)]
+        draws = sorted(a + b for a in first for b in second)
+        expected = tuple(draws[ceil(q * len(draws)) - 1] for q in (0.025, 0.975))
+        assert weighted_intervals(strata, joint=joint) == pytest.approx(expected)
+        assert weighted_intervals(reversed(strata), joint=joint) == pytest.approx(expected)
+
+
+def test_weighted_percentiles_edge_cases():
+    from validation.review import weighted_intervals
+    assert weighted_intervals([(100, 10, 0, 0)]) == (0, 0)
+    assert weighted_intervals([(99, 8, 8, 0)]) == (49.5, 49.5)
+    assert weighted_intervals([(99, 8, 8, 0)], joint=True) == (0, 0)
+    assert weighted_intervals([(20, 6, 0, 6)], joint=True) == (20, 20)
+    for invalid in ([], [(10, 0, 0, 0)], [(10, 1, 1, 1)], [(10, 1, 0.5, 0)]):
+        with pytest.raises(ValueError):
+            weighted_intervals(invalid)
