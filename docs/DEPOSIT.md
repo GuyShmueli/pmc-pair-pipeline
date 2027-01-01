@@ -1,6 +1,6 @@
 # Verify or reconstruct a PMC-PaIR deposit
 
-Use [the 19 files from Zenodo 2.0.0](https://doi.org/10.5281/zenodo.25449144) together. See [download and extraction](../README.md#download-and-extraction) and [post-annotation curation](CURATION.md). Both verification and repackaging run locally on a CPU without CHIPA, OCR or model calls.
+Use [the 19 files from Zenodo 2.0.1](https://doi.org/10.5281/zenodo.25866593) together. See [download and extraction](../README.md#download-and-extraction) and [post-annotation curation](CURATION.md). Both verification and repackaging run locally on a CPU without CHIPA, OCR or model calls.
 
 ## Complete layout
 
@@ -30,15 +30,24 @@ For an image ID `article_case_figure` form `article-case`. Join the two case str
 
 Join the article and image tables on `pmcid`. The optional `article_credit_note` records additional publication-level context. A blank `pmid` is valid only for PMC10589024 and PMC5040568. Both records include the DOI as reported by the source and a canonical PMC link. Use the PMC link for PMC5040568 because the reported DOI had no resolver record at verification. Their `pmid_source` entries document the absence of a matching identifier. Do not infer a PubMed identifier from an older XML file. Corresponding citation references carry the same blank field.
 
+## Edition checks
+
+| Dataset | Version DOI | SHA-256 of `SHA256SUMS.txt` |
+|---|---|---|
+| 2.0.1 | [10.5281/zenodo.25866593](https://doi.org/10.5281/zenodo.25866593) | `1f4f27e32e0a204877221315b4a42069c45704a8430f1d0e8a8f352311858b1d` |
+| 2.0.0 | [10.5281/zenodo.25449144](https://doi.org/10.5281/zenodo.25449144) | `f7a54da9f3403ce2431b22bdc844a1c036d1cb7cf17acd9bbd868ef21a14876a` |
+
+The 19-file inventories differ in `LICENSE.md`, `README.txt`, `release_summary.json` and `SHA256SUMS.txt`. All 15 other files match byte for byte, including the four archives, article split and all four credit tables. When following the README for 2.0.0, use the second fingerprint above and `--expect-version 2.0.0`. Never combine metadata from different versions.
+
 ## CPU verification
 
-Run from this checkout after [installation](../README.md#installation). Set `DATA` to the directory containing the download, without a trailing slash. Extraction is optional for verification. The verifier checks `SHA256SUMS.txt` against the published SHA-256 `f7a54da9f3403ce2431b22bdc844a1c036d1cb7cf17acd9bbd868ef21a14876a` before using its entries.
+Run from this checkout after [installation](../README.md#installation). Set `DATA` to the directory containing the download, without a trailing slash. Extraction is optional for verification. The verifier checks `SHA256SUMS.txt` against the [approved fingerprints](#edition-checks) before using its entries.
 
 ```bash
-python -m pmc_pair verify-deposit --data-dir "$DATA" --expect-version 2.0.0 --split-file image_splits.json --report-file "$DATA-verification.json"
+python -m pmc_pair verify-deposit --data-dir "$DATA" --expect-version 2.0.1 --split-file image_splits.json --report-file "$DATA-verification.json"
 ```
 
-Choose a new report path outside the download. A successful report has `passed: true`, version `2.0.0`, DOI `10.5281/zenodo.25449144`, 18 checksummed files plus the checksum list, and 173,246 verified ZIP members. A failed check returns a nonzero exit code. Restore any changed file from the same release. Regenerating a local checksum list after changing a file will fail the published checksum check.
+Choose a new report path outside the download. A successful report has `passed: true`, version `2.0.1`, DOI `10.5281/zenodo.25866593`, 18 checksummed files plus the checksum list, and 173,246 verified ZIP members. A failed check returns a nonzero exit code. Restore any changed file from the same release. Regenerating a local checksum list after changing a file will fail the published checksum check.
 
 The verifier checks member paths, CRCs, sizes, SHA-256 values, pair order, endpoint coverage, source credits, citation direction, stated licences and the split. It compares labels against the retained descriptions and archived captions, including the nuclear medicine rule. Extracted copies are outside this check. Repackaging checks the loose files against `file_manifest.csv`. Technical verification cannot establish legal clearance or clinical validity.
 
@@ -58,7 +67,7 @@ Start with the [verified, extracted download](../README.md#download-and-extracti
 python -m pmc_pair package-deposit --images-dir "$DATA/images" --captions-dir "$DATA/captions" --metadata-dir "$DATA" --output-dir "$DATA-repacked"
 ```
 
-For version 2.0.0 we order each archive by image ID, put the JPEG before its caption and use fixed timestamps, POSIX file modes and uncompressed ZIP members. The packager preserves the original metadata bytes and verifies the rebuilt files against the published checksums before moving the result into place. Existing outputs are never overwritten.
+For both revised versions we order each archive by image ID, put the JPEG before its caption and use fixed timestamps, POSIX file modes and uncompressed ZIP members. The packager preserves the original metadata bytes and verifies the rebuilt files against the published checksums before moving the result into place. Existing outputs are never overwritten.
 
 ## Historical data and new construction runs
 

@@ -2,6 +2,8 @@
 
 [Zenodo 2.0.0](https://doi.org/10.5281/zenodo.25449144) and the [Hugging Face dataset](https://huggingface.co/datasets/dhtandguy21/PMC-PaIR) share one set of positive pairs, files and article-disjoint partitions. Use these files together. The [construction method](METHOD.md) explains how pair annotations were obtained. This account explains how we decided which annotations and source material to include in this edition.
 
+[Version 2.0.1](https://doi.org/10.5281/zenodo.25866593) retains this population and its original split. Its licence and reuse instructions were clarified. Use the [new inventory](DEPOSIT.md#edition-checks) for this edition. The account below describes the selection made for version 2.0.0.
+
 ## From historical annotations to complete pairs
 
 The [original edition](https://doi.org/10.5281/zenodo.23439169) recorded 86,144 positive pairs involving 86,893 image IDs. It distributed 86,825 image and caption sets. The 68 missing sets affected 116 pairs. Restricting the original annotations to pairs with both endpoints available gives 86,028 pairs involving 86,779 images. Another 46 distributed images had no partner in that subset.
@@ -65,7 +67,7 @@ We kept each surviving image's historical assignment. We did not repartition the
 
 We rebuilt image-level labels from the retained descriptions using the [label rules](LABEL_RULES.md). Each field contains the union of supported categories. The caption rule supplied evidence for `nuclear_medicine` in 2,799 images. A field receives `other` only when no specific category remains. Reconstruct query text from surviving pairs as well. The annotations describe shared features and should not be used as clinical diagnoses.
 
-All 8,078 test images enter the query and gallery lists before per-query masking. Direct partners are positives. Exclude the query itself and ignore indirect-only members of its connected component. Four excluded relationships still have two retained training endpoints. When training on version 2.0.0, exclude those four relationships from negative sampling in both directions. This safeguard leaves evaluation membership unchanged.
+All 8,078 test images enter the query and gallery lists before per-query masking. Direct partners are positives. Exclude the query itself and ignore indirect-only members of its connected component. Four excluded relationships still have two retained training endpoints. When training on 2.0.0 or 2.0.1, exclude those four relationships from negative sampling in both directions. This safeguard leaves evaluation membership unchanged.
 
 ## Reference-only citation records
 

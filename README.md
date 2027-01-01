@@ -1,6 +1,8 @@
 # PMC-PaIR dataset construction pipeline
 
-[PMC-PaIR 2.0.0](https://doi.org/10.5281/zenodo.25449144) contains **85,828 clinically similar image pairs** linking **86,623 images and their captions** from 55,862 PubMed Central articles. It includes 316,978 image-level label assignments. Both retrieval tasks use the same [article-disjoint partitions](#benchmark-split).
+[PMC-PaIR 2.0.1](https://doi.org/10.5281/zenodo.25866593) contains **85,828 clinically similar image pairs** linking **86,623 images and their captions** from 55,862 PubMed Central articles. It includes 316,978 image-level label assignments. Both retrieval tasks use the same [article-disjoint partitions](#benchmark-split).
+
+Version 2.0.1 clarifies the collection licence and attribution instructions. The images, captions, annotations, credit tables and benchmark partitions are identical to [version 2.0.0](https://doi.org/10.5281/zenodo.25449144), used for the revised retrieval experiment.
 
 In version 2.0.0, we updated licensing and attribution information, corrected citation links and addressed cross-partition image duplication while preserving the original partition assignments of retained images.
 
@@ -16,6 +18,7 @@ In version 2.0.0, we updated licensing and attribution information, corrected ci
 |---|---|---|---|
 | [v1](https://doi.org/10.5281/zenodo.23439169) | [1.0.2](https://doi.org/10.5281/zenodo.24401132) or 1.1.1 legacy verifier | [1.0.3](https://doi.org/10.5281/zenodo.24305019) or 1.1.0 root | 86,144 annotated pairs and 8,096 historical test queries |
 | [2.0.0](https://doi.org/10.5281/zenodo.25449144) | 1.1.0 or 1.1.1 | 1.1.0 in `revised/` | 85,828 pairs and 8,078 test queries |
+| [2.0.1](https://doi.org/10.5281/zenodo.25866593) | 1.1.1 | 1.1.0 in `revised/` | Same scientific inputs, distinct release checksums |
 
 The software and data have independent versions. For reproducibility, cite each version used. Use `--expect-version 1` for legacy verification and the original v1 split if supplying one. The split in this checkout belongs to the revised dataset.
 
@@ -23,16 +26,16 @@ The software and data have independent versions. For reproducibility, cite each 
 
 Courtesy of the U.S. National Library of Medicine. This fixed research snapshot does not reflect the most current or accurate NLM data. NLM, NIH and HHS do not endorse this dataset. See the [NLM terms and conditions](https://www.nlm.nih.gov/databases/download/terms_and_conditions.html).
 
-Download all 19 files from [Zenodo](https://doi.org/10.5281/zenodo.25449144) or the [matching Hugging Face revision](https://huggingface.co/datasets/dhtandguy21/PMC-PaIR/tree/c490063430e6841d58ae0c4c5a5bf68e164035e7). Use a clean directory containing `SHA256SUMS.txt` and the 18 files it lists. Leave the Hugging Face card (`README.md`), Git metadata and cache directories outside it. Keep the dataset's `README.txt` and `LICENSE.md`.
+Download all 19 files from [Zenodo 2.0.1](https://doi.org/10.5281/zenodo.25866593) into an empty directory. Keep `SHA256SUMS.txt` with the 18 files it lists, including `README.txt` and `LICENSE.md`. For the earlier [2.0.0 edition](https://doi.org/10.5281/zenodo.25449144) the [pinned Hugging Face revision](https://huggingface.co/datasets/dhtandguy21/PMC-PaIR/tree/c490063430e6841d58ae0c4c5a5bf68e164035e7) is another source. Keep the model card, Git metadata and caches outside the download directory. Use the [checksum and command for that edition](docs/DEPOSIT.md#edition-checks).
 
 Set `DATA` to the download directory. This example uses GNU `sha256sum` to check the published checksum list, then every payload file, before extracting all four archives. Allow about 18 GB for the download and extracted files together.
 
 ```bash
-export DATA=/absolute/path/to/pmc-pair-2.0.0
+export DATA=/absolute/path/to/pmc-pair-2.0.1
 (
     set -eu
     cd "$DATA"
-    echo "f7a54da9f3403ce2431b22bdc844a1c036d1cb7cf17acd9bbd868ef21a14876a  SHA256SUMS.txt" | sha256sum -c -
+    echo "1f4f27e32e0a204877221315b4a42069c45704a8430f1d0e8a8f352311858b1d  SHA256SUMS.txt" | sha256sum -c -
     sha256sum -c SHA256SUMS.txt
     test ! -e images && test ! -L images || exit 1
     test ! -e captions && test ! -L captions || exit 1
@@ -68,7 +71,7 @@ Alternatively `conda env create -f environment.yml` (includes Tesseract), then
 From this repository, run the CPU verifier on the complete download.
 
 ```bash
-python -m pmc_pair verify-deposit --data-dir "$DATA" --expect-version 2.0.0 --split-file image_splits.json
+python -m pmc_pair verify-deposit --data-dir "$DATA" --expect-version 2.0.1 --split-file image_splits.json
 ```
 
 This reads the embedded assignments and archived bytes, checks all references, recomputes labels and compares the provided split. See [the packaging and verification guide](docs/DEPOSIT.md) for the offline repacking command. A separate compatibility path supports the historical v1 layout.
@@ -198,7 +201,7 @@ code starts from PMC Open Access bulk files on the PMC FTP site, which NCBI remo
 
 ## Benchmark split
 
-`image_splits.json` is the subset of the historical map for the retained IDs. Its SHA-256 is `921c3ec57fc5f1ab550d896c6f700fb96447b91f585eb8b7b44965114992e629`. It is byte-identical to `article_disjoint_split.json` in the 2.0.0 download. Article and pair boundaries are preserved. The current graph yields 13,312 article groups if reconstructed. Repeating the original seed on this smaller graph would change assignments.
+`image_splits.json` is the subset of the historical map for the retained IDs. Its SHA-256 is `921c3ec57fc5f1ab550d896c6f700fb96447b91f585eb8b7b44965114992e629`. It is byte-identical to `article_disjoint_split.json` in the 2.0.0 and 2.0.1 downloads. Article and pair boundaries are preserved. The current graph yields 13,312 article groups if reconstructed. Repeating the original seed on this smaller graph would change assignments.
 
 | Partition | Images | Positive pairs | Parent articles |
 |---|---:|---:|---:|
@@ -255,10 +258,10 @@ THIRD_PARTY_NOTICES.md   pointers to the sources of the articles and of PMC-Pati
 
 ## Citation and licence
 
-Guy Shmueli and Tom Hope. *PMC-PaIR: Clinically similar medical image pairs from PubMed Central case reports*. Version 2.0.0. Zenodo, 2026. [10.5281/zenodo.25449144](https://doi.org/10.5281/zenodo.25449144).
+Guy Shmueli and Tom Hope. *PMC-PaIR: Clinically similar medical image pairs from PubMed Central case reports*. Version 2.0.1. Zenodo, 2027. [10.5281/zenodo.25866593](https://doi.org/10.5281/zenodo.25866593).
 
 Please cite the dataset version used, the [accompanying preprint](https://doi.org/10.48550/arXiv.2611.31465), this software and the data sources in [CITATION.cff](CITATION.cff). The [MIT licence](LICENSE) covers the software. [LICENSING.md](LICENSING.md) describes the terms for the bundled partition and taxonomy files.
 
-We license the PMC-PaIR collection and our original annotations under the Creative Commons Attribution–NonCommercial–ShareAlike 4.0 International licence (CC BY-NC-SA 4.0). The accompanying attribution tables provide the original source references, author names, licensing information, credit notices and modification records for each included image and caption.
+The complete PMC-PaIR collection of images, captions, image pairs and annotations is licensed under the Creative Commons Attribution–NonCommercial–ShareAlike 4.0 International licence (CC BY-NC-SA 4.0). Credit each image and caption as specified in `attribution.csv`.
 
-Our licence covers only the rights we hold. Source creators and other rightsholders license their contributions directly. See the [collection licence](https://creativecommons.org/licenses/by-nc-sa/4.0/) and the deposit's `LICENSE.md`.
+See the [collection licence](https://creativecommons.org/licenses/by-nc-sa/4.0/) and the edition’s `LICENSE.md`. Retain any separate source notices and modification records. Software and weights have their own terms.

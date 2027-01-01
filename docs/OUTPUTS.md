@@ -1,6 +1,6 @@
 # Inputs and outputs
 
-These files are construction intermediates. [Post-annotation curation](CURATION.md) describes how we selected the final population for version 2.0.0. See [the deposit guide](DEPOSIT.md) for the public four-field pair schema, archived captions, source credits and citation references.
+These files are construction intermediates. [Post-annotation curation](CURATION.md) describes how we selected the final population for version 2.0.0, retained in 2.0.1. See [the deposit guide](DEPOSIT.md) for the public four-field pair schema, archived captions, source credits and citation references.
 
 ## Inputs
 

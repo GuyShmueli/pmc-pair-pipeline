@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify the retained PMC-PaIR 2.0.0 assignments.
+"""Verify the retained PMC-PaIR 2.0.0 and 2.0.1 assignments.
 
     python scripts/generate_splits.py --pairs /path/to/zenodo-download/image_pairs.json
 

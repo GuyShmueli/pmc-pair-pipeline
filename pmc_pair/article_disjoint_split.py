@@ -1,6 +1,6 @@
 """Article-disjoint train / validation / test split of the PMC-PaIR image graph.
 
-Images are nodes and positive image pairs are edges. PMC-PaIR 2.0.0 retains the
+Images are nodes and positive image pairs are edges. PMC-PaIR 2.0.0 and 2.0.1 retain the
 historical assignments of surviving images. For a custom split, use these steps:
 
 1. Connected components of the image graph are found.

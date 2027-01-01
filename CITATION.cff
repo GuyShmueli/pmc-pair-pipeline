@@ -31,6 +31,17 @@ references:
     given-names: Guy
   - family-names: Hope
     given-names: Tom
+  version: 2.0.1
+  year: 2027
+  license: CC-BY-NC-SA-4.0
+  doi: 10.5281/zenodo.25866593
+- type: data
+  title: 'PMC-PaIR: Clinically similar medical image pairs from PubMed Central case reports'
+  authors:
+  - family-names: Shmueli
+    given-names: Guy
+  - family-names: Hope
+    given-names: Tom
   version: 2.0.0
   year: 2026
   license: CC-BY-NC-SA-4.0

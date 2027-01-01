@@ -14,7 +14,11 @@ from pmc_pair.deposit import verify_deposit
 from pmc_pair.unified_archive import write_component
 
 
-def test_unified_roundtrip_and_tamper(tmp_path, monkeypatch):
+@pytest.mark.parametrize("version,doi,other,pin", [
+    ("2.0.0", "10.5281/zenodo.25449144", "2.0.1", "PUBLISHED_CHECKSUMS_SHA256"),
+    ("2.0.1", "10.5281/zenodo.25866593", "2.0.0", "V201_CHECKSUMS_SHA256"),
+])
+def test_unified_roundtrip_and_tamper(tmp_path, monkeypatch, version, doi, other, pin):
     images, captions, meta, result = (tmp_path / p for p in ("images", "captions", "metadata", "result"))
     for p in (images, captions, meta):
         p.mkdir()
@@ -92,8 +96,8 @@ def test_unified_roundtrip_and_tamper(tmp_path, monkeypatch):
     monkeypatch.setattr(u, "PAIR_DIGEST", u.digest("|".join(p["pair_id"]) for p in pairs))
     size = (meta / archive).stat().st_size
     save("release_summary.json", dict(schema="pmc-pair-unified-1", license="CC-BY-NC-SA-4.0",
-         dataset_name="PMC-PaIR", version="2.0.0", doi="10.5281/zenodo.25449144",
-         doi_url="https://doi.org/10.5281/zenodo.25449144", license_metadata_id="cc-by-nc-sa-4.0",
+         dataset_name="PMC-PaIR", version=version, doi=doi,
+         doi_url=f"https://doi.org/{doi}", license_metadata_id="cc-by-nc-sa-4.0",
          citation_packaging="references_only", split_policy="retained_article_disjoint",
          license_url="https://creativecommons.org/licenses/by-nc-sa/4.0/", split_file="article_disjoint_split.json",
          annotation_pairs=3, annotation_image_ids=6, included_images=6, included_captions=6,
@@ -110,13 +114,13 @@ def test_unified_roundtrip_and_tamper(tmp_path, monkeypatch):
         package_deposit(images, captions, meta, result)
     assert not result.exists()
     assert "published" in verify_deposit(meta)["problems"][0]
-    monkeypatch.setattr(u, "PUBLISHED_CHECKSUMS_SHA256", checksum(meta / "SHA256SUMS.txt"))
+    monkeypatch.setattr(u, pin, checksum(meta / "SHA256SUMS.txt"))
     report = package_deposit(images, captions, meta, result)
-    assert report["passed"] and report["version"] == "2.0.0" and report["doi"] == "10.5281/zenodo.25449144"
+    assert report["passed"] and report["version"] == version and report["doi"] == doi
     assert report["checksum_list_sha256"] == checksum(meta / "SHA256SUMS.txt")
     assert (meta / "SHA256SUMS.txt").read_bytes() == (result / "SHA256SUMS.txt").read_bytes()
-    assert verify_deposit(result, expect_version="2.0.0")["passed"]
-    for edition in ("1", "unrecognized"):
+    assert verify_deposit(result, expect_version=version)["passed"]
+    for edition in ("1", other, "unrecognized"):
         rejection = verify_deposit(result, expect_version=edition)
         assert not rejection["passed"] and "Expected" in rejection["problems"][0]
     # Replacing an attribution file and regenerating local checksums must not succeed.
@@ -141,10 +145,25 @@ def test_unified_roundtrip_and_tamper(tmp_path, monkeypatch):
         summary.write_text(json.dumps(forged))
         seal(result)
         # Simulate a trusted fixture checksum so the semantic checks are exercised too.
-        monkeypatch.setattr(u, "PUBLISHED_CHECKSUMS_SHA256", checksum(result / "SHA256SUMS.txt"))
+        monkeypatch.setattr(u, pin, checksum(result / "SHA256SUMS.txt"))
         assert not verify_deposit(result)["passed"], key
     summary.write_bytes(clean)
     (result / "case_pair_references.csv").write_text("extracted_citation\n")
     seal(result)
-    monkeypatch.setattr(u, "PUBLISHED_CHECKSUMS_SHA256", checksum(result / "SHA256SUMS.txt"))
+    monkeypatch.setattr(u, pin, checksum(result / "SHA256SUMS.txt"))
     assert not verify_deposit(result)["passed"]
+
+
+def test_published_editions_and_cli():
+    from pmc_pair.cli import build_parser
+    expected = {
+        "f7a54da9f3403ce2431b22bdc844a1c036d1cb7cf17acd9bbd868ef21a14876a": ("2.0.0", "10.5281/zenodo.25449144"),
+        "1f4f27e32e0a204877221315b4a42069c45704a8430f1d0e8a8f352311858b1d": ("2.0.1", "10.5281/zenodo.25866593"),
+    }
+    for checksum, record in expected.items():
+        assert u.identify(checksum) == record
+        assert build_parser().parse_args(
+            ["verify-deposit", "--data-dir", ".", "--expect-version", record[0]]
+        ).expect_version == record[0]
+    with pytest.raises(ValueError, match="published"):
+        u.identify("0" * 64)

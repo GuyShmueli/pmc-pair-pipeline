@@ -1,6 +1,6 @@
 # Method implementation
 
-We describe the CHIPA construction stages and their defaults in `config.example.yaml`. Each run uses one configuration for all case pairs. For the decisions that determined the contents of dataset version 2.0.0, see [post-annotation curation](CURATION.md).
+We describe the CHIPA construction stages and their defaults in `config.example.yaml`. Each run uses one configuration for all case pairs. For the decisions that determined the contents of dataset version 2.0.0, retained in 2.0.1, see [post-annotation curation](CURATION.md).
 
 ## 1. Data source and case selection (`cases.py`, step `select-cases`)
 

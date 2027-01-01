@@ -2,11 +2,11 @@
 
 Courtesy of the U.S. National Library of Medicine. This fixed research snapshot does not reflect the most current or accurate NLM data. NLM, NIH and HHS do not endorse this dataset. See the [NLM terms and conditions](https://www.nlm.nih.gov/databases/download/terms_and_conditions.html).
 
-The [MIT licence](LICENSE) covers the code, documentation, configurations, prompts, examples and tests. Quoted material retains its source terms. We distribute the two bundled data files, `image_splits.json` and `label_taxonomy.json`, with the [version 2.0.0 collection](https://doi.org/10.5281/zenodo.25449144). The following grant covers our rights in these files.
+The [MIT licence](LICENSE) covers the code, documentation, configurations, prompts, examples and tests. Quoted material retains its source terms. The bundled `image_splits.json` and `label_taxonomy.json` are dataset files. The retained assignments and taxonomy are identical in [2.0.1](https://doi.org/10.5281/zenodo.25866593) and [2.0.0](https://doi.org/10.5281/zenodo.25449144). The collection terms cover these files.
 
-PMC-PaIR's collection and original author-contributed annotations are licensed under the Creative Commons Attribution–NonCommercial–ShareAlike 4.0 International licence (CC BY-NC-SA 4.0). The accompanying attribution tables provide the original source references, author names, licensing information, credit notices and modification records for each included image and caption.
+The complete PMC-PaIR collection of images, captions, image pairs and annotations is licensed under the Creative Commons Attribution–NonCommercial–ShareAlike 4.0 International licence (CC BY-NC-SA 4.0). Credit each image and caption as specified in `attribution.csv`.
 
-The grant covers rights held by the compilers. Source creators and other rightsholders license their contributions directly. See the [collection licence](https://creativecommons.org/licenses/by-nc-sa/4.0/) and the deposit's `LICENSE.md`.
+Use [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) and the matching deposit’s `LICENSE.md`. Preserve all source credits and separate notices. Include `attribution_text`, `article_credit_note` and `additional_source_credit` where supplied. The collection licence does not confer privacy, publicity or trademark rights.
 
 For an image and its caption, join `file_manifest.csv` to `attribution.csv` by `image_id`. Use `pmcid` to find the full parent publication in `attribution_articles.csv`. Check `contribution_credits.csv` for separately credited publications and panels. The numerical image index does not assert a panel letter. The `panel_basis` field flags inferred mappings. For a descriptor use the two image IDs in their original order joined by `|` and the field name in `descriptor_credits.csv`.
 

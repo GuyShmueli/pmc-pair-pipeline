@@ -17,11 +17,13 @@ README.txt LICENSE.md
 """.split())
 # The 18 entries bind the complete download, including credits, to this exact edition.
 PUBLISHED_CHECKSUMS_SHA256 = "f7a54da9f3403ce2431b22bdc844a1c036d1cb7cf17acd9bbd868ef21a14876a"
+V201_CHECKSUMS_SHA256 = "1f4f27e32e0a204877221315b4a42069c45704a8430f1d0e8a8f352311858b1d"
 
 
 def editions():
     """Index approved deposits by the hash of the *entire* downloaded checksum list."""
     return {
+        V201_CHECKSUMS_SHA256: ("2.0.1", "10.5281/zenodo.25866593"),
         PUBLISHED_CHECKSUMS_SHA256: ("2.0.0", "10.5281/zenodo.25449144"),
     }
 
