@@ -1,0 +1,22 @@
+measure,original,updated,total
+Selected cases,59567,106389,138103
+Candidate case pairs,54979,104409,159388
+Source files unavailable,2535,134,2669
+One case lacked a retained figure,7766,16392,24158
+No common pass for retained figures,7811,0,7811
+Missing case description,90,263,353
+Citation not confirmed,642,1390,2032
+Distinct pairs reaching stage 4,36135,86230,122365
+Case links associated with veterinary removals,118,416,534
+Retained QA links,36017,85814,121831
+Parsed image-pair proposals,56833,62630,119463
+Original modality exclusions,26350,0,26350
+Subtotal after original modality exclusions,30483,62630,93113
+Duplicate proposals,5856,32,5888
+Invalid or unoffered identifiers,2,78,80
+Unresolved at lookup,29,0,29
+Updated modality label exclusions,0,26,26
+Veterinary image pairs,172,774,946
+Version 1 image pairs,24424,61720,86144
+Removed in revision,89,227,316
+Version 2.0.0 image pairs,24335,61493,85828

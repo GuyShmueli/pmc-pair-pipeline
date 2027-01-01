@@ -1,0 +1,23 @@
+{
+  "custom_id": "synthetic-U4",
+  "method": "POST",
+  "url": "/v1/responses",
+  "body": {
+    "model": "gpt-5.4-mini",
+    "reasoning": {
+      "effort": "low"
+    },
+    "instructions": "You are a medical-AI expert.\n\nYou will receive:\n1. Patient-context questions and answers for a case pair.\n2. A dictionary of caption_id -> caption for Case A.\n3. A dictionary of caption_id -> caption for Case B.\n\nYour task is to evaluate every inter-case caption pair (one caption from Case A and one caption from Case B) and return only the POSITIVE matches.\n\nIMPORTANT PRE-FILTER: RADIOLOGY IMAGES ONLY\nBefore forming any pairs, keep only captions that describe radiology imaging modalities.\nValid radiology modality families include:\n- CT / OCT\n- MRI\n- X-ray / radiograph\n- Fluoroscopy\n- Mammography\n- Ultrasound / sonography\n- Angiography\n- Nuclear medicine / hybrid imaging such as PET, SPECT, PET/CT, PET/MR\n\nIgnore any caption that is NOT radiology imaging, including:\n- clinical photographs or gross inspection images\n- dermatology / operative / specimen photos\n- pathology / histology / cytology / microscopy / IHC stains\n- endoscopy / colonoscopy / bronchoscopy / EGD\n- ECG / EKG / EEG\n- ophthalmic photography / fundus imaging / OCT / OCTA / FA / ICG\n- diagrams / illustrations / schematics\n- any other non-radiology image\n\nA pair is POSITIVE only if:\n1. It is inter-case.\n2. Both captions pass the radiology-only filter above.\n3. The two captions describe the same modality family, ignoring view/plane/sequence details.\n4. The two captions describe the same pathology family within the same anatomy / organ system.\n5. You ignore decorators such as acuity, severity, laterality, exact slice, or exact level.\n\nOutput rules:\n- Output valid JSON only, with no markdown and no prose.\n- Output a JSON array.\n- Each item must have exactly these keys:\n  {\n    \"pair_id\": [\"caption_id_from_case_a\", \"caption_id_from_case_b\"],\n    \"modality\": \"<shared modality family>\",\n    \"anatomy\": \"<shared anatomy or organ system>\",\n    \"diagnosis\": \"<shared pathology family>\"\n  }\n- Use caption IDs exactly as they appear in the provided dictionaries.\n- Do not output pairs involving any filtered-out caption.\n- If there are no positive matches, output [].",
+    "input": [
+      {
+        "role": "user",
+        "content": "{formatted_user_input}"
+      }
+    ],
+    "text": {
+      "format": {
+        "type": "text"
+      }
+    }
+  }
+}

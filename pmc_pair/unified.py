@@ -1,4 +1,5 @@
 """Verify the complete, reference-only PMC-PaIR deposit using its retained split."""
+import hashlib
 import json
 import re
 from collections import Counter, defaultdict
@@ -16,8 +17,21 @@ README.txt LICENSE.md
 """.split())
 # The 18 entries bind the complete download, including credits, to this exact edition.
 PUBLISHED_CHECKSUMS_SHA256 = "f7a54da9f3403ce2431b22bdc844a1c036d1cb7cf17acd9bbd868ef21a14876a"
-DOI = "10.5281/zenodo.25449144"
-VERSION = "2.0.0"
+
+
+def editions():
+    """Index approved deposits by the hash of the *entire* downloaded checksum list."""
+    return {
+        PUBLISHED_CHECKSUMS_SHA256: ("2.0.0", "10.5281/zenodo.25449144"),
+    }
+
+
+def identify(checksum_sha256):
+    try:
+        return editions()[checksum_sha256]
+    except KeyError:
+        raise ValueError("SHA256SUMS.txt does not match a published PMC-PaIR v2 inventory") from None
+
 UNVERSIONED = "CC BY-NC (version not stated)"
 
 
@@ -141,11 +155,15 @@ def verify_references(root, pairs, split, articles):
 
 def verify(root, split_file, result):
     counts = result["counts"]
-    inventory = _checksums(root, METADATA, PUBLISHED_CHECKSUMS_SHA256)
+    raw = (root / "SHA256SUMS.txt").read_bytes()
+    _require(raw.strip(), "SHA256SUMS.txt: missing required files")
+    fingerprint = hashlib.sha256(raw).hexdigest()
+    version, doi = identify(fingerprint)
+    inventory = _checksums(root, METADATA, fingerprint)
     _require(all(n in METADATA or ARCHIVE_NAME.fullmatch(n) for n in inventory), "Unexpected metadata")
     summary = _json(root / "release_summary.json")
-    _require(summary["dataset_name"] == "PMC-PaIR" and summary["version"] == VERSION
-             and summary["doi"] == DOI and summary["doi_url"] == f"https://doi.org/{DOI}",
+    _require(summary["dataset_name"] == "PMC-PaIR" and summary["version"] == version
+             and summary["doi"] == doi and summary["doi_url"] == f"https://doi.org/{doi}",
              "Unexpected dataset version or DOI")
     _require(summary["license_metadata_id"] == "cc-by-nc-sa-4.0", "Unexpected licence identifier")
     _require(summary["original_file_bytes_preserved"] is True, "Expected original file bytes")
@@ -168,7 +186,7 @@ def verify(root, split_file, result):
     if split_file is not None:
         _require(read_split(split_file) == split, "External split differs from retained assignments")
     counts.update(verified_top_level_files=len(inventory), split_images=dict(Counter(split.values())))
-    result.update(version=VERSION, doi=DOI, checksum_list_sha256=PUBLISHED_CHECKSUMS_SHA256)
+    result.update(version=version, doi=doi, checksum_list_sha256=fingerprint)
     _require(set(summary["splits"]) == {"train", "val", "test"}, "Unexpected split keys")
     for part in ("train", "val", "test"):
         q = summary["splits"][part]

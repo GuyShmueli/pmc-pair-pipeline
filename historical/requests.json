@@ -1,0 +1,290 @@
+{
+  "stages": [
+    {
+      "run": "original_run_first_pass",
+      "stage": 1,
+      "task": "citation_analysis",
+      "model": "o3-mini",
+      "effort": "medium",
+      "endpoint": "/v1/chat/completions",
+      "jobs": 1,
+      "primary": 31080,
+      "retries": 0,
+      "success": 31080,
+      "unresolved": 0,
+      "instructions_sha256": "85acc8973a453e9437e042f9e6ee875ee53bf679ee2d8493dce19a33da4f6b5a",
+      "user_templates": [
+        {
+          "file": "citation_analysis.user_template.txt",
+          "count": 31080,
+          "sha256": "8bf7ebbbaa051655fdaa32bb53cb952e5712803261eccdb0912269606fbdccd5"
+        }
+      ]
+    },
+    {
+      "run": "original_run_first_pass",
+      "stage": 2,
+      "task": "question_generation",
+      "model": "o3-mini",
+      "effort": "low",
+      "endpoint": "/v1/chat/completions",
+      "jobs": 2,
+      "primary": 31002,
+      "retries": 0,
+      "success": 31002,
+      "unresolved": 0,
+      "instructions_sha256": "90a5bd116b0ff49744dff3fa32e3c624a3ece4ee9c5ee1c774263339a5a72152",
+      "user_templates": [
+        {
+          "file": "question_generation.user_template.part_A.txt",
+          "count": 16000,
+          "sha256": "02eec2e3c239b4e2fef03ebe38a0340d934f92df34957f7175293d8d86a08d3c"
+        },
+        {
+          "file": "question_generation.user_template.part_B.txt",
+          "count": 15002,
+          "sha256": "bbfae114fa91aede66e3e65542525b32096fe1796f07e0c927617a56bfbca997"
+        }
+      ]
+    },
+    {
+      "run": "original_run_first_pass",
+      "stage": 3,
+      "task": "answer_generation",
+      "model": "gpt-4.1-mini",
+      "effort": null,
+      "endpoint": "/v1/chat/completions",
+      "jobs": 2,
+      "primary": 31002,
+      "retries": 0,
+      "success": 31002,
+      "unresolved": 0,
+      "instructions_sha256": "088a7fd7eda4bee8d72f5f54fdd36e64350c03ffeaa754d2fa8fd278a76426a5",
+      "user_templates": [
+        {
+          "file": "answer_generation.user_template.txt",
+          "count": 31002,
+          "sha256": "3b9609fab4c6bfa3630e9c8f08c43f254e265051d977c846c1051227b7567429"
+        }
+      ]
+    },
+    {
+      "run": "original_run_first_pass",
+      "stage": 4,
+      "task": "pair_selection",
+      "model": "o4-mini",
+      "effort": "low",
+      "endpoint": "/v1/chat/completions",
+      "jobs": 1,
+      "primary": 27519,
+      "retries": 0,
+      "success": 27519,
+      "unresolved": 0,
+      "instructions_sha256": "edeaaab8f2dcb6908b5e80bbdf9e4850dca7bffde270caea9c54182207c787e6",
+      "user_templates": [
+        {
+          "file": "pair_selection.user_template.txt",
+          "count": 27519,
+          "sha256": "f5ba8c5ed5523fd9e074ed5b5e33ec9e696589a81cf75c41093f06a369e84310"
+        }
+      ]
+    },
+    {
+      "run": "original_run_relabeling",
+      "stage": 4,
+      "task": "pair_selection",
+      "model": "gpt-5-mini",
+      "effort": null,
+      "endpoint": "/v1/chat/completions",
+      "jobs": 1,
+      "primary": 27519,
+      "retries": 0,
+      "success": 27457,
+      "unresolved": 62,
+      "instructions_sha256": "a480152f71c446f04c17d6b38e06f9a845a8ec5a9850031ba659ee3c0b50eecb",
+      "user_templates": [
+        {
+          "file": "pair_selection.user_template.txt",
+          "count": 27519,
+          "sha256": "f5ba8c5ed5523fd9e074ed5b5e33ec9e696589a81cf75c41093f06a369e84310"
+        }
+      ]
+    },
+    {
+      "run": "original_run_compound_figures",
+      "stage": 1,
+      "task": "citation_analysis",
+      "model": "o4-mini",
+      "effort": "medium",
+      "endpoint": "/v1/chat/completions",
+      "jobs": 1,
+      "primary": 13445,
+      "retries": 0,
+      "success": 13445,
+      "unresolved": 0,
+      "instructions_sha256": "6a3e37482693ef46ee1a91ae0688ae2cef7a3f6daff266d2560e3c47205f78e7",
+      "user_templates": [
+        {
+          "file": "citation_analysis.user_template.txt",
+          "count": 13445,
+          "sha256": "8bf7ebbbaa051655fdaa32bb53cb952e5712803261eccdb0912269606fbdccd5"
+        }
+      ]
+    },
+    {
+      "run": "original_run_compound_figures",
+      "stage": 2,
+      "task": "question_generation",
+      "model": "o4-mini",
+      "effort": "low",
+      "endpoint": "/v1/chat/completions",
+      "jobs": 1,
+      "primary": 13445,
+      "retries": 0,
+      "success": 13445,
+      "unresolved": 0,
+      "instructions_sha256": "90a5bd116b0ff49744dff3fa32e3c624a3ece4ee9c5ee1c774263339a5a72152",
+      "user_templates": [
+        {
+          "file": "question_generation.user_template.txt",
+          "count": 13445,
+          "sha256": "bbfae114fa91aede66e3e65542525b32096fe1796f07e0c927617a56bfbca997"
+        }
+      ]
+    },
+    {
+      "run": "original_run_compound_figures",
+      "stage": 3,
+      "task": "answer_generation",
+      "model": "gpt-5-mini",
+      "effort": null,
+      "endpoint": "/v1/chat/completions",
+      "jobs": 2,
+      "primary": 13445,
+      "retries": 85,
+      "success": 13445,
+      "unresolved": 0,
+      "instructions_sha256": "088a7fd7eda4bee8d72f5f54fdd36e64350c03ffeaa754d2fa8fd278a76426a5",
+      "user_templates": [
+        {
+          "file": "answer_generation.user_template.txt",
+          "count": 13445,
+          "sha256": "3b9609fab4c6bfa3630e9c8f08c43f254e265051d977c846c1051227b7567429"
+        }
+      ]
+    },
+    {
+      "run": "original_run_compound_figures",
+      "stage": 4,
+      "task": "pair_selection",
+      "model": "gpt-5-mini",
+      "effort": null,
+      "endpoint": "/v1/chat/completions",
+      "jobs": 1,
+      "primary": 13445,
+      "retries": 0,
+      "success": 13443,
+      "unresolved": 2,
+      "instructions_sha256": "a480152f71c446f04c17d6b38e06f9a845a8ec5a9850031ba659ee3c0b50eecb",
+      "user_templates": [
+        {
+          "file": "pair_selection.user_template.txt",
+          "count": 13445,
+          "sha256": "f5ba8c5ed5523fd9e074ed5b5e33ec9e696589a81cf75c41093f06a369e84310"
+        }
+      ]
+    },
+    {
+      "run": "updated_run",
+      "stage": 1,
+      "task": "citation_analysis",
+      "model": "gpt-5.4-mini",
+      "effort": "medium",
+      "endpoint": "/v1/responses",
+      "jobs": 2,
+      "primary": 86230,
+      "retries": 0,
+      "success": 86230,
+      "unresolved": 0,
+      "instructions_sha256": "369eed9f29cff51993470f3210f1ee7b10d0155f90a8987d65092b520b946908",
+      "user_templates": [
+        {
+          "file": "citation_analysis.user_template.txt",
+          "count": 86230,
+          "sha256": "8bf7ebbbaa051655fdaa32bb53cb952e5712803261eccdb0912269606fbdccd5"
+        }
+      ]
+    },
+    {
+      "run": "updated_run",
+      "stage": 2,
+      "task": "question_generation",
+      "model": "gpt-5.4-nano",
+      "effort": "high",
+      "endpoint": "/v1/responses",
+      "jobs": 5,
+      "primary": 86230,
+      "retries": 0,
+      "success": 86230,
+      "unresolved": 0,
+      "instructions_sha256": "b732d0e8f8832b7db7c84526cc0b29803f9ef1f2e97ae36299fe1885ebd48b16",
+      "user_templates": [
+        {
+          "file": "question_generation.user_template.txt",
+          "count": 86230,
+          "sha256": "34c78a6c0ef06309dd226855531a7ffcbaedfe262435495d23f96dd129485753"
+        }
+      ]
+    },
+    {
+      "run": "updated_run",
+      "stage": 3,
+      "task": "answer_generation",
+      "model": "gpt-5.4-nano",
+      "effort": "high",
+      "endpoint": "/v1/responses",
+      "jobs": 8,
+      "primary": 86230,
+      "retries": 1,
+      "success": 86230,
+      "unresolved": 0,
+      "instructions_sha256": "25a4a108c86e078f684f7ef82d76f894656db97fedc802e38dca3c51c0940d9a",
+      "user_templates": [
+        {
+          "file": "answer_generation.user_template.txt",
+          "count": 86230,
+          "sha256": "3b9609fab4c6bfa3630e9c8f08c43f254e265051d977c846c1051227b7567429"
+        }
+      ]
+    },
+    {
+      "run": "updated_run",
+      "stage": 4,
+      "task": "pair_selection",
+      "model": "gpt-5.4-mini",
+      "effort": "low",
+      "endpoint": "/v1/responses",
+      "jobs": 5,
+      "primary": 86230,
+      "retries": 0,
+      "success": 86230,
+      "unresolved": 0,
+      "instructions_sha256": "627f6d7d448701f6642a56e85e1a09504d255a4b957feaa1add30b930e6f99af",
+      "user_templates": [
+        {
+          "file": "pair_selection.user_template.txt",
+          "count": 86230,
+          "sha256": "f5ba8c5ed5523fd9e074ed5b5e33ec9e696589a81cf75c41093f06a369e84310"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "jobs": 32,
+    "primary": 546822,
+    "retries": 86,
+    "success": 546758,
+    "unresolved": 64,
+    "attempts": 546908
+  }
+}

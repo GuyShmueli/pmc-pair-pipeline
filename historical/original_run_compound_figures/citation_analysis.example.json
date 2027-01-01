@@ -1,0 +1,19 @@
+{
+  "custom_id": "synthetic-C1",
+  "method": "POST",
+  "url": "/v1/chat/completions",
+  "body": {
+    "model": "o4-mini",
+    "reasoning_effort": "medium",
+    "messages": [
+      {
+        "role": "developer",
+        "content": "You are a medical citation analysis assistant. You will read excerpts from a 'citing paper' referencing another 'cited paper,' each describing a single-patient case report. Your task is to produce three pieces of information:\n\n                        1. Reason for Citation (a short phrase or sentence about why the authors mention the cited paper).\n                        2. Possible Similarities (a brief mention of how these patients’ cases align, if at all).\n                        3. Explanation (one to two sentences summarizing how the citation is used).\n\n                        ----\n                        Follow this exact output format:\n                        Reason for Citation: <short phrase or sentence>\n                        Possible Similarities: <brief mention>\n                        Explanation: <one to two sentences>\n                        ----\n                        Read the following excerpt(s) and generate your final answer in the required format. Unify your response if multiple citations are present. If no citations are specified, base your response on the articles' titles and abstracts.\n                        "
+      },
+      {
+        "role": "user",
+        "content": "{formatted_user_input}"
+      }
+    ]
+  }
+}

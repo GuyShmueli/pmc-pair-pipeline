@@ -1,5 +1,7 @@
 # Prompts
 
+For production prompts, template variants and exact request settings, see the [historical archive](../docs/HISTORY.md). The files here belong to reusable CHIPA.
+
 The prompts that this pipeline sends to the language models, one pair of files per stage:
 
 - `<stage>.instructions.txt` — sent as the `instructions` of an OpenAI Responses API request,

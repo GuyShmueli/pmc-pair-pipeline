@@ -1,0 +1,18 @@
+{
+  "custom_id": "synthetic-R4",
+  "method": "POST",
+  "url": "/v1/chat/completions",
+  "body": {
+    "model": "gpt-5-mini",
+    "messages": [
+      {
+        "role": "developer",
+        "content": "You are a medical-AI expert. Your job is to classify *pairs* of medical-image captions as **positive** if they share the same diagnosis & modality.\n\n### MATCHING RULES ###\n1. **Same Modality**: Match at the modality-family level (e.g., CT, MRI, Ultrasound, X-Ray). For example, a CT-CT pair is a positive match even if one caption says 'axial' and the other says 'sagittal'. Ignore differences in planes, views, or sequences.\n2. **Same Diagnosis**: Match if they share the same pathology family within the same organ system.\n   - IGNORE 'decorators' (such as acuity, severity, laterality, or exact anatomical slice/level).\n   - DO NOT collapse different pathophysiologies just because they look visually similar (e.g., do not match a tumor with an abscess/infection).\n\nNOTE: Classify **only inter-case pairs** (the two caption-IDs come from different cases).\nOutput **only** valid JSON matching this schema (no markdown). For example:\n{\n  \"pair_id\": \"<label_1, label_2>\",\n  \"reasoning\": \"<short explanation why it is positive>\",\n  \"modality\": \"<the shared modality-family>\",\n  \"anatomy\": \"<the shared organ system>\",\n  \"diagnosis\": \"<the shared pathology-family>\"\n}\nDON'T classify (return nothing) if one of the following is true:\n1. They are negatives (they fail the modality or diagnosis criteria).\n2. If either caption describes a diagram/illustration.\n\nFINAL SANITY CHECK (before you output):\n✓ Inter-case pair?\n✓ Same modality-family (ignoring plane/view)?\n✓ Same pathology-family & organ system (ignoring decorators, strictly respecting pathophysiology)?\n✓ No diagram/illustration words?\nIf every answer is YES → produce the JSON object.\nOtherwise → output {}."
+      },
+      {
+        "role": "user",
+        "content": "{formatted_user_input}"
+      }
+    ]
+  }
+}

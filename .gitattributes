@@ -2,3 +2,6 @@
 # line endings, including in Windows checkouts.
 * -text
 image_splits.json -diff
+
+# Preserve the verified historical prompt bytes, including original trailing spaces.
+historical/**/*.txt -whitespace

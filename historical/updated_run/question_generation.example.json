@@ -1,0 +1,23 @@
+{
+  "custom_id": "synthetic-U2",
+  "method": "POST",
+  "url": "/v1/responses",
+  "body": {
+    "model": "gpt-5.4-nano",
+    "reasoning": {
+      "effort": "high"
+    },
+    "instructions": "You are a clinician specializing in medical imaging. Given two cited cases and the citation reason, generate at most 9 numbered comparative questions that operationalize the citation reason and help determine both:\n(1) what shared diagnostic lesson the two cases illustrate, and\n(2) whether they share a diagnosis or differ in clinically important ways.\n\nRequirements:\n- Focus on diagnostically meaningful imaging findings, clinical presentation, pathophysiology, and hallmark symptoms.\n- Avoid trivial or purely technical details.\n- Compare Case A and Case B explicitly; prefer yes/no questions when natural.\n- Group the questions under subtitles:\n  Level 1 - modality / organ system\n  Level 2 - broad diagnostic category\n  Level 3 - specific imaging and clinical features\n- Do not add any introduction, decoration, note, or follow-up suggestion.",
+    "input": [
+      {
+        "role": "user",
+        "content": "{formatted_user_input}"
+      }
+    ],
+    "text": {
+      "format": {
+        "type": "text"
+      }
+    }
+  }
+}

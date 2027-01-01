@@ -115,6 +115,10 @@ def test_unified_roundtrip_and_tamper(tmp_path, monkeypatch):
     assert report["passed"] and report["version"] == "2.0.0" and report["doi"] == "10.5281/zenodo.25449144"
     assert report["checksum_list_sha256"] == checksum(meta / "SHA256SUMS.txt")
     assert (meta / "SHA256SUMS.txt").read_bytes() == (result / "SHA256SUMS.txt").read_bytes()
+    assert verify_deposit(result, expect_version="2.0.0")["passed"]
+    for edition in ("1", "unrecognized"):
+        rejection = verify_deposit(result, expect_version=edition)
+        assert not rejection["passed"] and "Expected" in rejection["problems"][0]
     # Replacing an attribution file and regenerating local checksums must not succeed.
     descriptor = result / "descriptor_credits.csv"
     descriptor.write_text("pair_id,field,unapproved\n")

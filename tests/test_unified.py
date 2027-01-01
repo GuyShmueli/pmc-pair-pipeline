@@ -107,3 +107,14 @@ def test_reject_partial_unified(tmp_path):
     (tmp_path / "SHA256SUMS.txt").write_text("")
     report = verify_deposit(tmp_path)
     assert not report["passed"] and "missing required files" in str(report["problems"])
+
+
+def test_edition_registry():
+    editions = u.editions()
+    assert len(set(x[0] for x in editions.values())) == len(editions)
+    assert len(set(x[1] for x in editions.values())) == len(editions)
+    for fingerprint, (version, doi) in editions.items():
+        assert len(bytes.fromhex(fingerprint)) == 32
+        assert u.identify(fingerprint) == (version, doi)
+    with pytest.raises(ValueError, match="published"):
+        u.identify("0" * 64)

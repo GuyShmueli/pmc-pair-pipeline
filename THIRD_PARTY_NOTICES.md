@@ -32,3 +32,7 @@ these data. The revised collection uses CC BY-NC-SA 4.0. Consult `attribution.cs
 
 The packages in `requirements.txt` are not in this repository. They are installed separately, and
 each has its own license.
+
+## Historical prompt and measurement records
+
+The [historical guide](docs/HISTORY.md) distinguishes the production API formats and aliases from the reusable CHIPA prompts. Provider names identify the services used. The model software and original clinical inputs are not redistributed. The optional controlled bootstrap uses [NumPy](https://numpy.org/) under its [BSD licence](https://numpy.org/doc/stable/license.html). The archived counts were measured with [tiktoken](https://github.com/openai/tiktoken) under its MIT licence. Neither dependency is bundled.

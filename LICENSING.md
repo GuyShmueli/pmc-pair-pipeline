@@ -17,3 +17,7 @@ See [third-party notices](THIRD_PARTY_NOTICES.md) for external resources.
 ## Historical data
 
 The [v1 download](https://doi.org/10.5281/zenodo.23439169) has a different inventory. Its `licenses.csv` omitted noncommercial conditions for 38 image and caption sets in `images_captions_001.zip`. Do not rely on the old commercial-use or display flags to determine reuse rights. Consult the original source and contribution notices. The [curation account](docs/CURATION.md#file-eligibility-and-credits) describes the corrections and exclusions in version 2.0.0. The new collection licence does not change earlier grants.
+
+## Historical records and validation
+
+The MIT grant covers original scripts, explanatory material, prompt wording and synthetic request wrappers in `historical/` and `validation/`. The aggregate measurements in `historical/counts.csv`, `historical/stage_tokens.csv`, `historical/requests.json` and `validation/repeated_runs.json` report factual observations and calculated summaries. They contain no rights grant over any underlying article, individual assessment or provider output. Cite the software and the measured dataset version when using them. The collection and source terms described above continue to apply to the split and taxonomy.

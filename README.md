@@ -8,7 +8,16 @@ In version 2.0.0, we updated licensing and attribution information, corrected ci
 * **Understanding the revision** — [Post-annotation curation](docs/CURATION.md) explains how we selected the final pairs, checked image reuse, updated labels and replaced citation passages with references. The [original dataset](https://doi.org/10.5281/zenodo.23439169) and its retrieval measurements refer to a different population. See the [v1 licensing note](LICENSING.md#historical-data) before reusing earlier files.
 * **Constructing a new dataset** — [CHIPA](docs/METHOD.md) uses citation links, case descriptions and figure captions to propose image pairs. A new annotation run will have its own outputs. The curation and source review that produced version 2.0.0 are separate steps.
 
-We version the pipeline software (1.1.0) independently of the dataset (2.0.0).
+* **Checking the reported annotation runs** — [Production settings and prompt provenance](docs/HISTORY.md) separates the historical templates, primary requests and retries from the reusable code. [Validation](validation/README.md) covers selected aggregate analyses.
+
+## Version compatibility
+
+| Dataset | Construction software | Retrieval software | Use |
+|---|---|---|---|
+| [v1](https://doi.org/10.5281/zenodo.23439169) | [1.0.2](https://doi.org/10.5281/zenodo.24401132) or 1.1.1 legacy verifier | [1.0.3](https://doi.org/10.5281/zenodo.24305019) or 1.1.0 root | 86,144 annotated pairs and 8,096 historical test queries |
+| [2.0.0](https://doi.org/10.5281/zenodo.25449144) | 1.1.0 or 1.1.1 | 1.1.0 in `revised/` | 85,828 pairs and 8,078 test queries |
+
+The software and data have independent versions. For reproducibility, cite each version used. Use `--expect-version 1` for legacy verification and the original v1 split if supplying one. The split in this checkout belongs to the revised dataset.
 
 ## Download and extraction
 
@@ -25,7 +34,8 @@ export DATA=/absolute/path/to/pmc-pair-2.0.0
     cd "$DATA"
     echo "f7a54da9f3403ce2431b22bdc844a1c036d1cb7cf17acd9bbd868ef21a14876a  SHA256SUMS.txt" | sha256sum -c -
     sha256sum -c SHA256SUMS.txt
-    test ! -e images && test ! -e captions || exit 1
+    test ! -e images && test ! -L images || exit 1
+    test ! -e captions && test ! -L captions || exit 1
     for shard in 001 002 003 004
     do
         python -m zipfile -e "images_captions_${shard}.zip" .
@@ -58,7 +68,7 @@ Alternatively `conda env create -f environment.yml` (includes Tesseract), then
 From this repository, run the CPU verifier on the complete download.
 
 ```bash
-python -m pmc_pair verify-deposit --data-dir "$DATA" --split-file image_splits.json
+python -m pmc_pair verify-deposit --data-dir "$DATA" --expect-version 2.0.0 --split-file image_splits.json
 ```
 
 This reads the embedded assignments and archived bytes, checks all references, recomputes labels and compares the provided split. See [the packaging and verification guide](docs/DEPOSIT.md) for the offline repacking command. A separate compatibility path supports the historical v1 layout.
@@ -75,7 +85,7 @@ of the PMC Cloud Service, the PMC-PaIR label taxonomy and ready-made model respo
 through every filter: 11 candidate case pairs → 7 with a confirmed citation → 5
 annotation-ready (model stages) → 5 image pairs.
 
-## Running the full pipeline
+## Running CHIPA on new inputs
 
 We obtained the original annotations in separate production steps. This implementation automates the [CHIPA construction workflow](docs/METHOD.md) (Citation-guided Hierarchical Image-Pair Annotation). Starting from PMC-Patients citation links, language models use case descriptions, citation evidence and captions as text inputs. They propose pairs sharing a modality, anatomical region and pathology family.
 
@@ -229,6 +239,8 @@ The verifier checks all 173,246 ZIP members, all labels and all endpoints. It re
 ```
 pmc_pair/        pipeline code (one module per step; cli.py lists the steps)
 prompts/         prompts of the four model stages of this pipeline
+historical/      production templates, redacted examples and aggregate run records
+validation/      analysis scripts and aggregate validation results
 label_taxonomy.json   label vocabulary and mapping rules
 image_splits.json     article-disjoint benchmark split (checksums in SHA256SUMS)
 config.example.yaml

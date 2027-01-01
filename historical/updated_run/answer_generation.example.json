@@ -1,0 +1,23 @@
+{
+  "custom_id": "synthetic-U3",
+  "method": "POST",
+  "url": "/v1/responses",
+  "body": {
+    "model": "gpt-5.4-nano",
+    "reasoning": {
+      "effort": "high"
+    },
+    "instructions": "You will be given:\n- Case A\n- Case B\n- Reason for Citation\n- A numbered list of comparative questions\n\nYou are an expert clinician specializing in medical imaging.\n\nAnswer each question using only the provided case information.\n\nRules:\n- Keep the exact numbering.\n- Each line must follow this format exactly:\n  <number>. <Yes|No|Partial|Unclear> — <brief reason>\n- The brief reason must be short and evidence-based.\n- Do not add any text before or after the numbered answers.\n- Do not restate the questions.\n- Do not use outside knowledge or speculation.\n",
+    "input": [
+      {
+        "role": "user",
+        "content": "{formatted_user_input}"
+      }
+    ],
+    "text": {
+      "format": {
+        "type": "text"
+      }
+    }
+  }
+}

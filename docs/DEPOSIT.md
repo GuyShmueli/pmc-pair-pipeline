@@ -24,7 +24,9 @@ Each of the 85,828 positive pairs connects two retained image IDs. The 86,623 im
 | `release_summary.json` | Version, DOI, file inventory statistics and counts by partition. |
 | `SHA256SUMS.txt` | SHA-256 for the other 18 files. |
 
-### Source identifiers
+### Case links and source identifiers
+
+For an image ID `article_case_figure` form `article-case`. Join the two case strings in lexicographic order with `|` for `case_pair_id`. Keep `annotation_id` and the recorded `case_a_uid` and `case_b_uid` independently. Resolve citation direction using `citing_pmcid` and `cited_pmcid` and the reference join. Neither sorted order nor original pair order determines direction. Only rows with `has_reference=1` have an entry in `case_pair_references.csv`. See [curation](CURATION.md#reference-only-citation-records).
 
 Join the article and image tables on `pmcid`. The optional `article_credit_note` records additional publication-level context. A blank `pmid` is valid only for PMC10589024 and PMC5040568. Both records include the DOI as reported by the source and a canonical PMC link. Use the PMC link for PMC5040568 because the reported DOI had no resolver record at verification. Their `pmid_source` entries document the absence of a matching identifier. Do not infer a PubMed identifier from an older XML file. Corresponding citation references carry the same blank field.
 
@@ -33,7 +35,7 @@ Join the article and image tables on `pmcid`. The optional `article_credit_note`
 Run from this checkout after [installation](../README.md#installation). Set `DATA` to the directory containing the download, without a trailing slash. Extraction is optional for verification. The verifier checks `SHA256SUMS.txt` against the published SHA-256 `f7a54da9f3403ce2431b22bdc844a1c036d1cb7cf17acd9bbd868ef21a14876a` before using its entries.
 
 ```bash
-python -m pmc_pair verify-deposit --data-dir "$DATA" --split-file image_splits.json --report-file "$DATA-verification.json"
+python -m pmc_pair verify-deposit --data-dir "$DATA" --expect-version 2.0.0 --split-file image_splits.json --report-file "$DATA-verification.json"
 ```
 
 Choose a new report path outside the download. A successful report has `passed: true`, version `2.0.0`, DOI `10.5281/zenodo.25449144`, 18 checksummed files plus the checksum list, and 173,246 verified ZIP members. A failed check returns a nonzero exit code. Restore any changed file from the same release. Regenerating a local checksum list after changing a file will fail the published checksum check.
@@ -60,6 +62,6 @@ For version 2.0.0 we order each archive by image ID, put the JPEG before its cap
 
 ## Historical data and new construction runs
 
-The same commands recognize the [original v1 layout](https://doi.org/10.5281/zenodo.23439169). Its annotation and distribution populations differed. Historical verification checks consistency with the supplied inventory. A v1 repack can change archive encoding while retaining the member bytes. Use matching historical files for that workflow. The [v1 licensing note](../LICENSING.md#historical-data) explains why a successful file check cannot establish permission to reuse those files.
+For the [original v1 layout](https://doi.org/10.5281/zenodo.23439169), specify `--expect-version 1`. Omit the external split or supply `data/article_disjoint_split.json` from the v1 retrieval workflow. The revised `image_splits.json` is incompatible. The v1 annotation and distribution populations differed. Historical verification checks consistency with the supplied inventory. A v1 repack can change archive encoding while retaining the member bytes. Use matching historical files for that workflow. The [v1 licensing note](../LICENSING.md#historical-data) explains why a successful file check cannot establish permission to reuse those files.
 
 The [construction export](OUTPUTS.md) contains intermediate fields and lacks the reviewed release inventory. Creating a new edition requires its own eligibility and credit decisions, references, label support, frozen partitions and published checksums. Neither repackaging nor a seeded split can convert v1 into v2.

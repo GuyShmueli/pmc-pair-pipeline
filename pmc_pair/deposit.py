@@ -5,7 +5,7 @@ annotation files. The check is deliberately separate from ``checks.check_release
 checks exported pipeline outputs with captions embedded in pair records.
 
 All top-level files except SHA256SUMS.txt must be listed in that checksum file.
-Only the legacy v1 format permits extra checksummed flat files. Version 2.0.0
+Only the legacy v1 format permits extra checksummed flat files. Each v2 edition
 also requires the published checksum list to match its pinned SHA-256. Extracted
 ``images/`` and ``captions/`` directories may coexist with the download and are ignored:
 this command verifies the archived payloads, not those extracted copies. No validation
@@ -114,7 +114,7 @@ def _checksums(root, required=REQUIRED_METADATA, expected_digest=None):
              f"SHA256SUMS.txt: missing required files {sorted(required - inventory.keys())}")
     if expected_digest is not None:
         _require(hashlib.sha256(raw).hexdigest() == expected_digest,
-                 "SHA256SUMS.txt differs from the published PMC-PaIR 2.0.0 inventory")
+                 "SHA256SUMS.txt changed during verification")
     actual = set()
     for path in root.iterdir():
         _require(not path.is_symlink(), f"deposit contains a symbolic link: {path.name}")
@@ -435,7 +435,7 @@ def _archives(root, archive_records, expected_members, counts):
     return captions
 
 
-def verify_deposit(data_dir, split_file=None):
+def verify_deposit(data_dir, split_file=None, *, expect_version=None):
     """Return an integrity report; malformed inputs return ``passed=False``, never success.
 
     Verification stops at the first malformed/inconsistent input to keep diagnostics
@@ -451,7 +451,11 @@ def verify_deposit(data_dir, split_file=None):
         _require((root / "SHA256SUMS.txt").is_file(), "missing SHA256SUMS.txt")
         if (root / "attribution.csv").exists() or (root / "article_disjoint_split.json").exists():
             from .unified import verify
-            return verify(root, split_file, result)
+            verify(root, split_file, result)
+            _require(expect_version in (None, result["version"]),
+                     f"Expected {expect_version}, found {result['version']}")
+            return result
+        _require(expect_version in (None, "1"), f"Expected {expect_version}, found legacy layout")
         inventory = _checksums(root)
         result["counts"]["verified_top_level_files"] = len(inventory)
         result["additional_integrity_only_files"] = sorted(
@@ -475,6 +479,7 @@ def verify_deposit(data_dir, split_file=None):
         result["passed"] = True
     except (OSError, ValueError, KeyError, TypeError, AttributeError, csv.Error, zipfile.BadZipFile,
             RuntimeError, NotImplementedError, zlib.error, re.error) as error:
+        result["passed"] = False
         result["problems"] = [str(error)[:2000] or type(error).__name__]
         result["problem_count"] = 1
     return result
@@ -482,6 +487,9 @@ def verify_deposit(data_dir, split_file=None):
 
 def add_arguments(parser):
     parser.add_argument("--data-dir", required=True, type=Path, help="Directory containing the downloaded Zenodo files")
+    from .unified import editions
+    parser.add_argument("--expect-version", choices=["1", *(v for v, _ in editions().values())],
+                        help="Reject a different dataset version, even if its integrity checks pass")
     parser.add_argument("--split-file", type=Path, help="Check a separate split against the retained split (v1 uses seed-42 regeneration)")
     parser.add_argument("--report-file", type=Path, help="New JSON report outside the data directory; existing files are never overwritten")
     return parser
@@ -494,7 +502,7 @@ def run_cli(args):
             raise SystemExit("--report-file must be outside --data-dir")
         if args.report_file.exists() or args.report_file.is_symlink():
             raise SystemExit(f"Refusing to overwrite report: {args.report_file}")
-    result = verify_deposit(args.data_dir, args.split_file)
+    result = verify_deposit(args.data_dir, args.split_file, expect_version=getattr(args, "expect_version", None))
     text = json.dumps(result, indent=2, sort_keys=True) + "\n"
     if args.report_file is not None:
         # Exclusive creation also protects against a file appearing during verification.

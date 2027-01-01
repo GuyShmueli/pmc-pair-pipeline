@@ -1,66 +1,87 @@
-cff-version: "1.2.0"
-message: >-
-  Please cite the software, the dataset version used, the accompanying
-  preprint and PMC-Patients. The MIT licence covers the software. CC BY-NC-SA
-  4.0 covers our rights in the collection and original annotations. See
-  LICENSING.md for source attribution and the scope of each licence.
-title: "PMC-PaIR dataset construction pipeline"
+cff-version: 1.2.0
+message: Please cite this software, the dataset edition used, the accompanying preprint and PMC-Patients.
+  The MIT license covers code. See LICENSING.md for file-specific rights and attribution. References to
+  earlier software identify historical versions.
+title: PMC-PaIR dataset construction pipeline
 type: software
-repository-code: "https://github.com/GuyShmueli/pmc-pair-pipeline"
-version: "1.1.0"
+repository-code: https://github.com/GuyShmueli/pmc-pair-pipeline
+version: 1.1.1
 license: MIT
 authors:
+- family-names: Shmueli
+  given-names: Guy
+  affiliation: School of Computer Science and Engineering, The Hebrew University of Jerusalem, Jerusalem,
+    Israel
+- family-names: Hope
+  given-names: Tom
+  affiliation: School of Computer Science and Engineering, The Hebrew University of Jerusalem, Jerusalem,
+    Israel and Allen Institute for AI, Seattle, WA, USA
+keywords:
+- medical imaging
+- image retrieval
+- case reports
+- PubMed Central
+- large language models
+- dataset construction
+references:
+- type: data
+  title: 'PMC-PaIR: Clinically similar medical image pairs from PubMed Central case reports'
+  authors:
   - family-names: Shmueli
     given-names: Guy
   - family-names: Hope
     given-names: Tom
-keywords:
-  - medical imaging
-  - image retrieval
-  - case reports
-  - PubMed Central
-  - large language models
-  - dataset construction
-references:
-  - type: data
-    title: "PMC-PaIR: Clinically similar medical image pairs from PubMed Central case reports"
-    authors:
-      - family-names: Shmueli
-        given-names: Guy
-      - family-names: Hope
-        given-names: Tom
-    version: "2.0.0"
-    year: 2026
-    license: CC-BY-NC-SA-4.0
-    doi: "10.5281/zenodo.25449144"
-  - type: article
-    title: >-
-      A dataset of clinically similar image pairs from citation-linked case
-      reports for medical image retrieval
-    doi: "10.48550/arXiv.2611.31465"
-    year: 2026
-    authors:
-      - family-names: Shmueli
-        given-names: Guy
-      - family-names: Bressem
-        given-names: Keno K.
-      - family-names: Hope
-        given-names: Tom
-  - type: article
-    title: "A large-scale dataset of patient summaries for retrieval-based clinical decision support systems"
-    authors:
-      - family-names: Zhao
-        given-names: Zhengyun
-      - family-names: Jin
-        given-names: Qiao
-      - family-names: Chen
-        given-names: Fangyuan
-      - family-names: Peng
-        given-names: Tuorui
-      - family-names: Yu
-        given-names: Sheng
-    journal: "Scientific Data"
-    volume: 10
-    start: 909
-    year: 2023
-    doi: "10.1038/s41597-023-02814-8"
+  version: 2.0.0
+  year: 2026
+  license: CC-BY-NC-SA-4.0
+  doi: 10.5281/zenodo.25449144
+- type: data
+  title: 'PMC-PaIR: Clinically similar medical image pairs from PubMed Central case reports'
+  authors:
+  - family-names: Shmueli
+    given-names: Guy
+  - family-names: Hope
+    given-names: Tom
+  doi: 10.5281/zenodo.23439169
+  version: '1'
+  year: 2026
+- type: article
+  title: A dataset of clinically similar image pairs from citation-linked case reports for medical image
+    retrieval
+  doi: 10.48550/arXiv.2611.31465
+  year: 2026
+  authors:
+  - family-names: Shmueli
+    given-names: Guy
+  - family-names: Bressem
+    given-names: Keno K.
+  - family-names: Hope
+    given-names: Tom
+- type: article
+  title: A large-scale dataset of patient summaries for retrieval-based clinical decision support systems
+  authors:
+  - family-names: Zhao
+    given-names: Zhengyun
+  - family-names: Jin
+    given-names: Qiao
+  - family-names: Chen
+    given-names: Fangyuan
+  - family-names: Peng
+    given-names: Tuorui
+  - family-names: Yu
+    given-names: Sheng
+  journal: Scientific Data
+  volume: 10
+  start: 909
+  year: 2023
+  doi: 10.1038/s41597-023-02814-8
+- type: software
+  title: PMC-PaIR dataset construction pipeline
+  authors:
+  - family-names: Shmueli
+    given-names: Guy
+  - family-names: Hope
+    given-names: Tom
+  version: 1.0.2
+  year: 2026
+  doi: 10.5281/zenodo.24401132

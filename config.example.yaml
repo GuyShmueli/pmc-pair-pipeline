@@ -1,4 +1,6 @@
-# PMC-PaIR pipeline configuration.
+# PMC-PaIR pipeline configuration for NEW annotation runs.
+# Historical settings and templates are in docs/HISTORY.md and historical/.
+# Verifying a published download with verify-deposit needs no configuration or model key.
 # Copy to config.yaml (git-ignored) and set the input path marked REQUIRED.
 # Relative paths are resolved against the folder of this file. Every other value below
 # is also the built-in default.

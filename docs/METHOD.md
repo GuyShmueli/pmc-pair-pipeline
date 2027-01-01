@@ -145,6 +145,8 @@ The [construction export](OUTPUTS.md) includes fields used during annotation. We
 
 ## 10. Reproducibility
 
+The [production settings and request archive](HISTORY.md) documents the historical calls separately. This page and `config.example.yaml` describe the current implementation.
+
 - Language-model outputs are not deterministic, and model snapshots are retired over time
   [R6, R7]. OpenAI lists `gpt-5.4-nano`, the default of the question and answer stages,
   for removal from its API on 1 April 2027 [R7]; after that date those stages need another
@@ -161,7 +163,7 @@ The [construction export](OUTPUTS.md) includes fields used during annotation. We
 
 - [R1] NCBI Insights, "Changes to PMC Article Dataset Distribution Services Coming in 2026"
   (12 February 2026): https://ncbiinsights.ncbi.nlm.nih.gov/2026/02/12/pmc-article-dataset-distribution-services/
-- [R2] PMC OA Web Service: https://pmc.ncbi.nlm.nih.gov/tools/oa-service
+- [R2] [NCBI retirement notice for the PMC OA Web Service and legacy FTP files](https://pmc.ncbi.nlm.nih.gov/about/new-in-pmc/)
 - [R3] PMC, Accessing PMC Article Datasets using AWS: https://pmc.ncbi.nlm.nih.gov/tools/pmcaws/
 - [R4] PMC Cloud Service bucket README: https://pmc-oa-opendata.s3.amazonaws.com/README.txt
 - [R5] OpenAI, GPT-5.4 mini: https://developers.openai.com/api/docs/models/gpt-5.4-mini

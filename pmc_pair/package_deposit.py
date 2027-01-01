@@ -2,7 +2,7 @@
 
 Archive membership comes exclusively from file_manifest.csv.  Extra loose files
 (including withheld images) are never selected.  ZIPs in the metadata directory
-are not read. Version 2.0.0 must reproduce all file hashes, including the ZIPs.
+are not read. Each pinned v2 release must reproduce all file hashes, including the ZIPs.
 The legacy v1 workflow preserves member bytes but allows different ZIP encoding.
 """
 
@@ -172,10 +172,9 @@ def package_deposit(images_dir: str | Path, captions_dir: str | Path,
     checksums = _read_checksums(metadata / "SHA256SUMS.txt")
     unified = "attribution.csv" in checksums or "article_disjoint_split.json" in checksums
     if unified:
-        from .unified import METADATA, PUBLISHED_CHECKSUMS_SHA256
+        from .unified import METADATA, identify
         from .unified_archive import write_component
-        if _sha256(metadata / "SHA256SUMS.txt") != PUBLISHED_CHECKSUMS_SHA256:
-            raise ValueError("SHA256SUMS.txt differs from the published PMC-PaIR 2.0.0 inventory")
+        identify(_sha256(metadata / "SHA256SUMS.txt"))
     for name in sorted(METADATA if unified else REQUIRED_METADATA):
         if name not in checksums:
             raise ValueError(f"Required metadata is absent from SHA256SUMS.txt: {name}")

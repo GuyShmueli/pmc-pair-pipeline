@@ -1,0 +1,18 @@
+{
+  "custom_id": "synthetic-C3",
+  "method": "POST",
+  "url": "/v1/chat/completions",
+  "body": {
+    "model": "gpt-5-mini",
+    "messages": [
+      {
+        "role": "developer",
+        "content": "You will be given case details for Case A, Case B, Reason for Citation (one case cites the other), along with a list of questions.\nYou are an experienced clinician specializing in medical imaging. Previously, a list of comparative, clinically oriented questions was generated for the two cases.\nNow, your task is to answer those questions in a way that highlights the diagnostic similarities and differences between the two cases.\nDO NOT provide any additional information or context outside of the answers to the questions.\n"
+      },
+      {
+        "role": "user",
+        "content": "{formatted_user_input}"
+      }
+    ]
+  }
+}
